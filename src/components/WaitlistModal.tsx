@@ -13,6 +13,7 @@ type WaitlistModalProps = {
 type FormState = {
   fullName: string;
   email: string;
+  countryCode: string;
   phone: string;
   premiumInterest: boolean;
   consent: boolean;
@@ -21,16 +22,47 @@ type FormState = {
 const initialForm: FormState = {
   fullName: "",
   email: "",
+  countryCode: "+1",
   phone: "",
   premiumInterest: false,
   consent: false,
 };
 
+const countryCodes = [
+  ["+1", "🇺🇸🇨🇦", "US / Canada"], ["+7", "🇷🇺🇰🇿", "Russia / Kazakhstan"], ["+20", "🇪🇬", "Egypt"], ["+27", "🇿🇦", "South Africa"],
+  ["+30", "🇬🇷", "Greece"], ["+31", "🇳🇱", "Netherlands"], ["+32", "🇧🇪", "Belgium"], ["+33", "🇫🇷", "France"],
+  ["+34", "🇪🇸", "Spain"], ["+39", "🇮🇹", "Italy"], ["+44", "🇬🇧", "United Kingdom"], ["+49", "🇩🇪", "Germany"],
+  ["+52", "🇲🇽", "Mexico"], ["+55", "🇧🇷", "Brazil"], ["+60", "🇲🇾", "Malaysia"], ["+61", "🇦🇺", "Australia"],
+  ["+62", "🇮🇩", "Indonesia"], ["+81", "🇯🇵", "Japan"], ["+82", "🇰🇷", "South Korea"],
+  ["+86", "🇨🇳", "China"], ["+90", "🇹🇷", "Turkey"], ["+91", "🇮🇳", "India"], ["+92", "🇵🇰", "Pakistan"],
+  ["+93", "🇦🇫", "Afghanistan"], ["+94", "🇱🇰", "Sri Lanka"], ["+95", "🇲🇲", "Myanmar"], ["+971", "🇦🇪", "UAE"],
+  ["+972", "🇮🇱", "Israel"], ["+974", "🇶🇦", "Qatar"], ["+966", "🇸🇦", "Saudi Arabia"], ["+977", "🇳🇵", "Nepal"],
+  ["+880", "🇧🇩", "Bangladesh"], ["+234", "🇳🇬", "Nigeria"], ["+254", "🇰🇪", "Kenya"], ["+256", "🇺🇬", "Uganda"],
+] as const;
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const getPhoneDigits = (phone: string) => phone.replace(/\D/g, "");
+const flagCodesByDialCode: Record<string, string[]> = {
+  "+1": ["us", "ca"], "+7": ["ru", "kz"], "+20": ["eg"], "+27": ["za"], "+30": ["gr"], "+31": ["nl"],
+  "+32": ["be"], "+33": ["fr"], "+34": ["es"], "+39": ["it"], "+44": ["gb"], "+49": ["de"],
+  "+52": ["mx"], "+55": ["br"], "+60": ["my"], "+61": ["au"], "+62": ["id"], "+81": ["jp"],
+  "+82": ["kr"], "+86": ["cn"], "+90": ["tr"], "+91": ["in"], "+92": ["pk"], "+93": ["af"],
+  "+94": ["lk"], "+95": ["mm"], "+971": ["ae"], "+972": ["il"], "+974": ["qa"], "+966": ["sa"],
+  "+977": ["np"], "+880": ["bd"], "+234": ["ng"], "+254": ["ke"], "+256": ["ug"],
+};
+
 export default function WaitlistModal({ children, className = "", onOpen }: WaitlistModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
+  const [isCountryOpen, setIsCountryOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const phoneDigits = getPhoneDigits(form.phone);
+  const isFormValid = form.fullName.trim().length >= 2 && emailPattern.test(form.email.trim()) && phoneDigits.length >= 6 && phoneDigits.length <= 14 && form.consent;
+  const selectedCountry = countryCodes.find(([code]) => code === form.countryCode) || countryCodes[0];
+  const selectedCountryFlags = flagCodesByDialCode[selectedCountry[0]] || [];
+
+  const flagUrl = (countryCode: string) => `https://flagcdn.com/w20/${countryCode}.png`;
 
   const close = () => {
     if (status !== "submitting") {
@@ -49,7 +81,7 @@ export default function WaitlistModal({ children, className = "", onOpen }: Wait
       const response = await fetch(waitlistUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, phone: phoneDigits }),
       });
       const responseText = await response.text();
       let result: { message?: string } = {};
@@ -139,10 +171,36 @@ export default function WaitlistModal({ children, className = "", onOpen }: Wait
                       </label>
                       <label className="block text-sm text-white/70">
                         Phone number
-                        <span className="relative mt-2 block">
+                        <span className="mt-2 flex gap-2">
+                          <div className="relative w-36 shrink-0">
+                            <button type="button" aria-haspopup="listbox" aria-expanded={isCountryOpen} onClick={() => setIsCountryOpen(!isCountryOpen)} className="flex h-full w-full items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 text-left text-sm text-white outline-none transition focus:border-primary">
+                              <span className="flex min-w-0 items-center gap-1">
+                                {selectedCountryFlags.map((flagCode) => <img key={flagCode} src={flagUrl(flagCode)} alt="" className="h-3 w-5 object-cover" />)}
+                              </span>
+                              <span className="truncate">{selectedCountry[0]}</span>
+                              <span className="ml-auto text-white/50">&#9662;</span>
+                            </button>
+                            {isCountryOpen && (
+                              <div role="listbox" className="absolute bottom-full left-0 z-20 mb-2 max-h-64 w-64 overflow-y-auto rounded-xl border border-white/20 bg-background p-1 shadow-2xl">
+                                {countryCodes.map(([code, , country]) => {
+                                  const flagCodes = flagCodesByDialCode[code] || [];
+                                  return (
+                                    <button key={code} type="button" role="option" aria-selected={form.countryCode === code} onClick={() => { setForm({ ...form, countryCode: code }); setIsCountryOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-white transition hover:bg-white/10">
+                                      <span className="flex w-10 gap-1">{flagCodes.map((flagCode) => <img key={flagCode} src={flagUrl(flagCode)} alt="" className="h-3 w-5 object-cover" />)}</span>
+                                      <span className="w-10 font-semibold">{code}</span>
+                                      <span className="truncate">{country}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                          <span className="relative block flex-1">
                           <Phone className="absolute left-4 top-3.5 h-5 w-5 text-white/30" />
-                          <input required type="tel" pattern="[+0-9() .-]{7,}" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pl-12 pr-4 text-white outline-none transition focus:border-primary" />
+                          <input required type="tel" inputMode="tel" minLength={6} maxLength={18} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pl-12 pr-4 text-white outline-none transition focus:border-primary" />
+                          </span>
                         </span>
+                        {form.phone && (phoneDigits.length < 6 || phoneDigits.length > 14) && <span className="mt-1 block text-xs text-red-300">Enter 6 to 14 digits.</span>}
                       </label>
                       <label className="flex items-start gap-3 pt-1 text-sm leading-relaxed text-white/70">
                         <input type="checkbox" checked={form.premiumInterest} onChange={(event) => setForm({ ...form, premiumInterest: event.target.checked })} className="mt-1 h-4 w-4 accent-primary" />
@@ -153,7 +211,7 @@ export default function WaitlistModal({ children, className = "", onOpen }: Wait
                         <span>I agree to be contacted about HyPe Genie AI early access and accept the <a href="/privacy-policy" className="text-primary underline">Privacy Policy</a>.</span>
                       </label>
                       {message && <p role="alert" className="text-sm text-red-300">{message}</p>}
-                      <button type="submit" disabled={status === "submitting"} className="btn-primary flex w-full items-center justify-center gap-3 px-6 py-4 disabled:cursor-wait disabled:opacity-60">
+                      <button type="submit" disabled={status === "submitting" || !isFormValid} className="btn-primary flex w-full items-center justify-center gap-3 px-6 py-4 disabled:cursor-not-allowed disabled:opacity-60">
                         {status === "submitting" && <LoaderCircle className="h-5 w-5 animate-spin" />}
                         {status === "submitting" ? "Joining..." : "Join the waitlist"}
                       </button>

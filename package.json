@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build && netlify dev --dir dist --port 3000",
-    "dev:vite": "vite --port=3001 --host=0.0.0.0",
+    "dev:vite": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
-    "deploy:netlify": "npm run build && netlify deploy --prod --dir dist",
+    "deploy:netlify": "npm run build && netlify deploy --prod --dir dist --functions netlify/functions",
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"

@@ -34,12 +34,14 @@ exports.handler = async (event) => {
 
   const fullName = String(input.fullName || "").trim();
   const email = String(input.email || "").trim().toLowerCase();
-  const phone = String(input.phone || "").trim();
+  const countryCode = String(input.countryCode || "").trim();
+  const phone = String(input.phone || "").replace(/\D/g, "");
   const wantsPremium = input.premiumInterest === true;
   const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const phoneIsValid = /^[+0-9() .-]{7,}$/.test(phone);
+  const countryCodeIsValid = /^\+\d{1,4}$/.test(countryCode);
+  const phoneIsValid = /^\d{6,14}$/.test(phone);
 
-  if (fullName.length < 2 || !emailIsValid || !phoneIsValid || input.consent !== true) {
+  if (fullName.length < 2 || !emailIsValid || !countryCodeIsValid || !phoneIsValid || input.consent !== true) {
     return response(400, "Enter a valid name, email, phone number, and consent.");
   }
 
@@ -51,6 +53,7 @@ exports.handler = async (event) => {
     await collection.insertOne({
       fullName,
       email,
+      countryCode,
       phone,
       wantsPremium,
       consent: true,
