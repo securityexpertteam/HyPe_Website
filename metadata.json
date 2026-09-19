@@ -1,0 +1,6 @@
+{
+  "name": "HyPe Genie AI",
+  "description": "Your wishes, managed by AI. A high-end 3D companion for health, finance, social life, and business growth.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

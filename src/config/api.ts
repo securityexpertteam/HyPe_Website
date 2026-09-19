@@ -1,0 +1,1 @@
+export const waitlistUrl = import.meta.env.VITE_WAITLIST_URL || "/.netlify/functions/join-waitlist";

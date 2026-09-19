@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-primary: #00D1FF;
+  --color-secondary: #A855F7;
+  --color-accent: #FFFFFF;
+  --color-background: #020617;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-white antialiased overflow-x-hidden;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv03";
+    background-image: 
+      radial-gradient(circle at 50% 0%, rgba(0, 209, 255, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-3xl border border-white/10 shadow-2xl;
+  }
+  
+  .glass-card-hover {
+    @apply hover:bg-white/10 hover:border-white/20 transition-all duration-300;
+  }
+
+  .hype-text {
+    @apply text-transparent bg-clip-text font-black tracking-[-0.05em];
+    background-image: linear-gradient(90deg, #00D1FF 0%, #00A3FF 40%, #0066FF 100%);
+  }
+
+  .genie-text {
+    @apply text-transparent bg-clip-text font-black tracking-[-0.05em];
+    background-image: linear-gradient(90deg, #8B5CFF 0%, #A855F7 50%, #7C3AED 100%);
+  }
+
+  .ai-text {
+    @apply text-transparent bg-clip-text font-black tracking-[-0.05em];
+    background-image: linear-gradient(180deg, #FFFFFF 0%, #E5E7EB 100%);
+  }
+
+
+
+  .btn-primary {
+    @apply px-10 py-5 bg-white text-background rounded-full font-bold text-sm uppercase tracking-widest hover:scale-105 transition-all;
+  }
+
+  .btn-outline {
+    @apply px-8 py-4 border border-white/20 rounded-full font-bold text-sm uppercase tracking-widest backdrop-blur-md hover:bg-white/5 transition-all;
+  }
+}
