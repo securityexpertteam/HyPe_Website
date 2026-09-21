@@ -4,9 +4,17 @@ import { useState } from "react";
 import genieLogo from "../assets/Genie Logo.png";
 import DownloadAppLink from "./DownloadAppLink";
 import WaitlistModal from "./WaitlistModal";
+import AuthModal from "./AuthModal";
+import PremiumModal from "./PremiumModal";
+import PasswordResetModal from "./PasswordResetModal";
+import { AuthUser, getStoredUser, signOut } from "../config/auth";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
+  const [authMode, setAuthMode] = useState<"signin" | "signup" | null>(null);
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
 
   return (
     <motion.nav 
@@ -34,10 +42,9 @@ export default function Navbar() {
           <a href="#security" className="hover:text-primary transition-colors hover:scale-105">Security</a>
         </div>
 
-        <div className="lg:block hidden">
-           <WaitlistModal className="btn-primary py-3 px-6 text-xs inline-block">
-             Join Waitlist
-           </WaitlistModal>
+          <div className="hidden items-center gap-3 lg:flex">
+            {user ? <><button type="button" onClick={() => setPremiumOpen(true)} className="btn-primary px-5 py-3 text-xs">Become premium</button><button type="button" onClick={() => { signOut(); setUser(null); }} className="btn-outline px-4 py-3 text-xs">Sign out</button></> : <><button type="button" onClick={() => setAuthMode("signin")} className="btn-outline px-4 py-3 text-xs">Sign in</button><button type="button" onClick={() => setAuthMode("signup")} className="btn-primary px-5 py-3 text-xs">Sign up</button></>}
+            {!user && <WaitlistModal className="btn-outline px-4 py-3 text-xs">Join Waitlist</WaitlistModal>}
         </div>
 
         <button 
@@ -62,18 +69,16 @@ export default function Navbar() {
               <a href="#features" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Features</a>
               <a href="#ecosystem" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Ecosystem</a>
               <a href="#security" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Security</a>
-              <div className="w-full pt-4">
-                <WaitlistModal
-                  className="btn-primary block w-full py-5 text-sm uppercase"
-                  onOpen={() => setIsOpen(false)}
-                >
-                  Join Waitlist
-                </WaitlistModal>
+              <div className="grid w-full gap-3 pt-4">
+                {user ? <><button type="button" onClick={() => { setPremiumOpen(true); setIsOpen(false); }} className="btn-primary py-4 text-sm">Become premium</button><button type="button" onClick={() => { signOut(); setUser(null); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign out</button></> : <><button type="button" onClick={() => { setAuthMode("signin"); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign in</button><button type="button" onClick={() => { setAuthMode("signup"); setIsOpen(false); }} className="btn-primary py-4 text-sm">Sign up</button><WaitlistModal className="btn-outline py-4 text-sm" onOpen={() => setIsOpen(false)}>Join Waitlist</WaitlistModal></>}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSuccess={setUser} onForgotPassword={() => { setAuthMode(null); setResetOpen(true); }} />
+      <PasswordResetModal isOpen={resetOpen} onClose={() => setResetOpen(false)} onBackToSignIn={() => { setResetOpen(false); setAuthMode("signin"); }} />
+      <PremiumModal isOpen={premiumOpen} onClose={() => setPremiumOpen(false)} />
     </motion.nav>
   );
 }
