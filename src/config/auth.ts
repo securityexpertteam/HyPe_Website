@@ -29,6 +29,9 @@ const request = async <T>(path: string, options: RequestInit = {}): Promise<T> =
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("Invalid credentials. Please check your email and password.");
+    }
     throw new Error(payload?.message || payload?.error || `Request failed (${response.status})`);
   }
   return payload as T;

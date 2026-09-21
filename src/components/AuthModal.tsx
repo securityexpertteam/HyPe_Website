@@ -70,7 +70,7 @@ export default function AuthModal({ mode, onClose, onSuccess, onForgotPassword }
 
   const run = async (action: () => Promise<void>) => {
     setStatus("loading"); setMessage("");
-    try { await action(); } catch (error) { setStatus("error"); setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again."); }
+    try { await action(); } catch (error) { setStatus("error"); const errorMessage = error instanceof Error ? error.message : "Something went wrong. Please try again."; setMessage(errorMessage); if (activeMode === "signin") window.alert(errorMessage); }
     setStatus("idle");
   };
   const submitSignin = (event: FormEvent) => { event.preventDefault(); void run(async () => { onSuccess(await signIn(signinForm.email.trim(), signinForm.password)); onClose(); }); };
