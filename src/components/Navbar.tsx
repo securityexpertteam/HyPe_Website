@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { Menu, ShieldCheck, X } from "lucide-react";
+import { Download, Menu, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import genieLogo from "../assets/Genie Logo.png";
 import DownloadAppLink from "./DownloadAppLink";
@@ -24,6 +24,7 @@ export default function Navbar() {
   };
 
   return (
+    <>
     <motion.nav 
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
@@ -83,9 +84,14 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
+    </motion.nav>
+    <DownloadAppLink className="fixed inset-x-4 bottom-4 z-[45] mx-auto flex min-h-12 w-fit max-w-[calc(100vw-2rem)] items-center justify-center gap-2 rounded-full border border-white/20 bg-primary px-6 py-3 text-xs font-black uppercase tracking-widest text-[#03111d] shadow-[0_8px_30px_rgba(0,209,255,.35)] [padding-bottom:calc(.75rem+env(safe-area-inset-bottom))] lg:hidden">
+      <Download className="h-4 w-4" />
+      Download app
+    </DownloadAppLink>
       <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSuccess={handleAuthSuccess} onForgotPassword={() => { setAuthMode(null); setResetOpen(true); }} />
       <PasswordResetModal isOpen={resetOpen} onClose={() => setResetOpen(false)} onBackToSignIn={() => { setResetOpen(false); setAuthMode("signin"); }} />
       {!isAdmin && <PremiumModal isOpen={premiumOpen} onClose={() => setPremiumOpen(false)} />}
-    </motion.nav>
+    </>
   );
 }

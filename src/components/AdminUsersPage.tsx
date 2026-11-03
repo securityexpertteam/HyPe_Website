@@ -1,8 +1,14 @@
-import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Check, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  AdminDeletePreview,
+  AdminPremiumPreview,
   AdminUserRecord,
+  deleteAdminUser,
   getAdminUsers,
+  grantAdminPremium,
+  previewAdminPremiumGrant,
+  previewAdminUserDeletion,
   getStoredUser,
   resetPasswordWithOtp,
   signOut,
@@ -24,11 +30,19 @@ const maskEmail = (email: string) => {
 export default function AdminUsersPage() {
   const admin = getStoredUser();
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [adminAction, setAdminAction] = useState<"delete" | "premium" | null>(null);
+  const [actionTarget, setActionTarget] = useState<AdminUserRecord | null>(null);
+  const [preview, setPreview] = useState<AdminDeletePreview | AdminPremiumPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [premiumDuration, setPremiumDuration] = useState<30 | 90 | 365>(30);
   const [resetTarget, setResetTarget] = useState<AdminUserRecord | null>(null);
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
@@ -42,32 +56,109 @@ export default function AdminUsersPage() {
     setLoading(true);
     setError("");
     try {
-      setUsers(await getAdminUsers());
+      const result = await getAdminUsers({
+        q: debouncedSearch,
+        limit: pageSize,
+        skip: page * pageSize,
+      });
+      setUsers(result.items);
+      setTotal(result.total);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load users.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [debouncedSearch, page]);
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
 
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    if (!query) return users;
-    return users.filter((user) => [
-      displayName(user),
-      user.phone,
-      user.email,
-      user.role,
-      user.personID,
-    ].some((value) => String(value || "").toLocaleLowerCase().includes(query)));
-  }, [search, users]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setPage(0);
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
-  const pageUsers = filteredUsers.slice(page * pageSize, (page + 1) * pageSize);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const pageUsers = users;
 
-  useEffect(() => { setPage(0); }, [search]);
+  const closeAdminAction = () => {
+    if (actionLoading || previewLoading) return;
+    setAdminAction(null);
+    setActionTarget(null);
+    setPreview(null);
+    setConfirmation("");
+    setActionError("");
+    setActionNotice("");
+  };
+
+  const beginAdminAction = async (target: AdminUserRecord, action: "delete" | "premium") => {
+    setAdminAction(action);
+    setActionTarget(target);
+    setPreview(null);
+    setConfirmation("");
+    setActionError("");
+    setActionNotice("");
+    setPreviewLoading(true);
+    try {
+      const result = action === "delete"
+        ? await previewAdminUserDeletion(target.personID)
+        : await previewAdminPremiumGrant(target.personID, premiumDuration);
+      setPreview(result);
+    } catch (previewError) {
+      setActionError(previewError instanceof Error ? previewError.message : "Unable to load operation preview.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const refreshPremiumPreview = async (durationDays: 30 | 90 | 365) => {
+    if (!actionTarget) return;
+    setPremiumDuration(durationDays);
+    setPreviewLoading(true);
+    setPreview(null);
+    setActionError("");
+    try {
+      setPreview(await previewAdminPremiumGrant(actionTarget.personID, durationDays));
+    } catch (previewError) {
+      setActionError(previewError instanceof Error ? previewError.message : "Unable to load premium preview.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const confirmAdminAction = async () => {
+    if (!actionTarget || confirmation.trim() !== actionTarget.personID) {
+      setActionError("Type the exact personID shown in the preview to confirm.");
+      return;
+    }
+    if (adminAction === "delete" && (preview as AdminDeletePreview | null)?.canDelete === false) {
+      setActionError("The server preview marks this account as unsafe to delete.");
+      return;
+    }
+    setActionLoading(true);
+    setActionError("");
+    setActionNotice("");
+    try {
+      if (adminAction === "delete") {
+        const result = await deleteAdminUser(actionTarget.personID, confirmation.trim());
+        setNotice(result.message || `Deleted ${actionTarget.personID}. Cleanup completed.`);
+      } else if (adminAction === "premium") {
+        await grantAdminPremium(actionTarget.personID, premiumDuration, confirmation.trim());
+        setNotice(`Premium access granted for ${premiumDuration} days.`);
+      }
+      setAdminAction(null);
+      setActionTarget(null);
+      setPreview(null);
+      setConfirmation("");
+      await loadUsers();
+    } catch (operationError) {
+      setActionError(operationError instanceof Error ? operationError.message : "The operation failed.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const beginReset = (user: AdminUserRecord) => {
     setResetTarget(user);
@@ -160,8 +251,8 @@ export default function AdminUsersPage() {
     );
   }
 
-  const startIndex = filteredUsers.length ? page * pageSize + 1 : 0;
-  const endIndex = Math.min((page + 1) * pageSize, filteredUsers.length);
+  const startIndex = total ? page * pageSize + 1 : 0;
+  const endIndex = Math.min((page + 1) * pageSize, total);
 
   return (
     <main className="min-h-screen bg-background px-4 pb-12 pt-8 text-white sm:px-7 lg:px-10">
@@ -185,11 +276,11 @@ export default function AdminUsersPage() {
         <section className="mb-6 grid gap-4 md:grid-cols-3">
           <div className="glass-card rounded-2xl p-5">
             <p className="text-xs font-bold uppercase tracking-widest text-white/50">Accounts loaded</p>
-            <p className="mt-2 font-display text-3xl font-bold">{loading ? "—" : users.length.toLocaleString()}</p>
+            <p className="mt-2 font-display text-3xl font-bold">{loading ? "—" : total.toLocaleString()}</p>
           </div>
           <div className="glass-card rounded-2xl p-5">
-            <p className="text-xs font-bold uppercase tracking-widest text-white/50">Filtered results</p>
-            <p className="mt-2 font-display text-3xl font-bold">{loading ? "—" : filteredUsers.length.toLocaleString()}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-white/50">Matching users</p>
+            <p className="mt-2 font-display text-3xl font-bold">{loading ? "—" : total.toLocaleString()}</p>
           </div>
           <div className="glass-card rounded-2xl p-5">
             <p className="text-xs font-bold uppercase tracking-widest text-white/50">Directory access</p>
@@ -198,13 +289,13 @@ export default function AdminUsersPage() {
         </section>
 
         <section className="mb-6 grid gap-4 lg:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100/80">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-            <p>Deletion and premium grants are unavailable: the existing API does not provide a safe deletion preview/full cleanup or an admin premium-grant endpoint.</p>
-          </div>
           <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-white/70">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <p>Database presence is shown only when the existing users API can confirm it. This API lists MongoDB users; Neo4j presence is not exposed here.</p>
+            <p>The admin API enforces administrator authorization and fresh MFA for privileged requests. This page only reflects its response.</p>
+          </div>
+          <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-6 text-white/65">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-white/50" />
+            <p>Password resets use the account owner's email OTP. Ask the owner for the code; the page never retrieves or displays it.</p>
           </div>
         </section>
 
@@ -245,16 +336,16 @@ export default function AdminUsersPage() {
                     <td className="px-5 py-4 text-white/70">{user.phone || "—"}</td>
                     <td className="px-5 py-4 text-white/70">{user.email || "—"}</td>
                     <td className="px-5 py-4"><span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/75">{user.role || "—"}</span></td>
-                    <td className="px-5 py-4"><span className="text-emerald-300">Yes</span></td>
-                    <td className="px-5 py-4 text-white/40" title="The current API does not expose graph-profile presence">Unknown</td>
+                    <td className="px-5 py-4">{user.mongoPresent ? <span className="text-emerald-300">Yes</span> : <span className="text-white/40">No</span>}</td>
+                    <td className="px-5 py-4">{user.neo4jPresent ? <span className="text-emerald-300">Yes</span> : <span className="text-white/40">No</span>}</td>
                     <td className="px-5 py-4 font-mono text-xs text-white/55">{user.personID}</td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         <button type="button" onClick={() => beginReset(user)} disabled={!user.email} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white/80 transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40">
                           <KeyRound className="h-3.5 w-3.5" />Reset password
                         </button>
-                        <button type="button" disabled title="Unavailable: safe preview and complete cleanup are not supported by the current API." className="rounded-lg border border-white/5 p-2 text-white/25 disabled:cursor-not-allowed"><Trash2 className="h-4 w-4" /></button>
-                        <button type="button" disabled title="Unavailable: the current API has no admin premium-grant endpoint." className="rounded-lg border border-white/5 p-2 text-white/25 disabled:cursor-not-allowed"><Crown className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => void beginAdminAction(user, "delete")} disabled={user.role === "system_admin" || actionLoading} title={user.role === "system_admin" ? "System-admin accounts cannot be deleted." : "Preview related records before deletion."} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-red-400/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => void beginAdminAction(user, "premium")} disabled={user.role !== "standard_user" || actionLoading} title={user.role !== "standard_user" ? "Premium grants are restricted to standard users." : "Preview premium grant."} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-amber-300/40 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-30"><Crown className="h-4 w-4" /></button>
                       </div>
                     </td>
                   </tr>
@@ -265,7 +356,7 @@ export default function AdminUsersPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 text-sm text-white/50">
-            <span>Showing {startIndex}–{endIndex} of {filteredUsers.length.toLocaleString()}</span>
+            <span>Showing {startIndex}–{endIndex} of {total.toLocaleString()}</span>
             <div className="flex items-center gap-2">
               <button type="button" aria-label="Previous page" onClick={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0 || loading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
               <span className="min-w-20 text-center text-xs">Page {page + 1} of {pageCount}</span>
@@ -273,6 +364,64 @@ export default function AdminUsersPage() {
             </div>
           </div>
         </section>
+
+        {adminAction && actionTarget && (
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/85 px-4 py-6 backdrop-blur-xl" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeAdminAction()}>
+            <section role="dialog" aria-modal="true" aria-labelledby="admin-action-title" className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/10 bg-[#071126] p-6 shadow-2xl sm:p-8">
+              <button type="button" onClick={closeAdminAction} disabled={actionLoading || previewLoading} aria-label="Close action preview" className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-white/55 hover:text-white disabled:opacity-40"><X className="h-4 w-4" /></button>
+              <p className="text-xs font-bold uppercase tracking-[.25em] text-primary">Server-generated preview</p>
+              <h2 id="admin-action-title" className="mt-2 font-display text-2xl font-black">
+                {adminAction === "delete" ? "Delete account and related records" : "Grant premium access"}
+              </h2>
+              <p className="mt-2 text-sm text-white/55">{displayName(actionTarget)} · <span className="font-mono">{actionTarget.personID}</span></p>
+
+              {adminAction === "premium" && (
+                <label className="mt-5 block text-sm text-white/70">
+                  Grant duration
+                  <select value={premiumDuration} onChange={(event) => void refreshPremiumPreview(Number(event.target.value) as 30 | 90 | 365)} className={`${inputClass} mt-2`}>
+                    <option value={30}>30 days</option>
+                    <option value={90}>90 days</option>
+                    <option value={365}>365 days</option>
+                  </select>
+                </label>
+              )}
+
+              <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
+                {previewLoading ? (
+                  <div className="flex items-center gap-3 py-5 text-sm text-white/55"><LoaderCircle className="h-5 w-5 animate-spin text-primary" />Loading preview from the server…</div>
+                ) : preview ? (
+                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-5 text-white/75">{JSON.stringify(preview, null, 2)}</pre>
+                ) : (
+                  <p className="py-5 text-sm text-white/45">Preview could not be loaded. No changes have been made.</p>
+                )}
+              </div>
+
+              {adminAction === "delete" && (preview as AdminDeletePreview | null)?.canDelete === false && (
+                <p className="mt-4 rounded-xl border border-red-300/20 bg-red-300/5 p-3 text-sm text-red-200">
+                  The server marked this deletion as blocked. Review the preview and resolve its blockers; this account cannot be deleted now.
+                </p>
+              )}
+
+              <label className="mt-5 block text-sm text-white/70">
+                Type the exact personID to confirm
+                <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" spellCheck={false} className={`${inputClass} mt-2 font-mono`} placeholder={actionTarget.personID} />
+              </label>
+              <p className="mt-2 text-xs leading-5 text-white/45">
+                {adminAction === "delete"
+                  ? "Deletion is permanent. The server validates this confirmation and verifies cleanup."
+                  : `This will grant ${premiumDuration} days of premium access to this standard account.`}
+              </p>
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button type="button" onClick={closeAdminAction} disabled={actionLoading || previewLoading} className="btn-outline px-6 py-3 text-xs">Cancel</button>
+                <button type="button" onClick={() => void confirmAdminAction()} disabled={actionLoading || previewLoading || !preview || confirmation.trim() !== actionTarget.personID || (adminAction === "delete" && (preview as AdminDeletePreview).canDelete === false)} className={`flex items-center justify-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-40 ${adminAction === "delete" ? "bg-red-400 text-[#170b12] hover:bg-red-300" : "bg-amber-200 text-[#171207] hover:bg-amber-100"}`}>
+                  {actionLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  {adminAction === "delete" ? "Confirm deletion" : "Confirm premium grant"}
+                </button>
+              </div>
+              {actionError && <p role="alert" className="mt-4 flex items-start gap-2 text-sm text-red-300"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{actionError}</p>}
+            </section>
+          </div>
+        )}
 
         {resetTarget && (
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/85 px-4 py-6 backdrop-blur-xl" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeReset()}>

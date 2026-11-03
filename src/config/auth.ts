@@ -50,26 +50,65 @@ export type AdminUserRecord = {
   subscriptionStatus?: string | null;
   subscriptionPlan?: string | null;
   subscriptionValidUntil?: string | null;
+  mongoPresent?: boolean;
+  neo4jPresent?: boolean;
 };
 
-export const getAdminUsers = async (): Promise<AdminUserRecord[]> => {
-  const users: AdminUserRecord[] = [];
-  const limit = 1000;
-  const maxUsers = 100_000;
-
-  while (users.length < maxUsers) {
-    const page = await request<AdminUserRecord[]>(
-      `/users?limit=${limit}&skip=${users.length}`,
-    );
-    if (!Array.isArray(page)) {
-      throw new Error("The users API returned an invalid response.");
-    }
-    users.push(...page);
-    if (page.length < limit) return users;
-  }
-
-  throw new Error("The directory exceeds the supported result limit. Narrow the search in the admin API.");
+export type AdminUserListResponse = {
+  items: AdminUserRecord[];
+  total: number;
+  limit: number;
+  skip: number;
 };
+
+export type AdminDeletePreview = Record<string, unknown> & {
+  user?: AdminUserRecord;
+  target?: AdminUserRecord;
+  relatedRecords?: unknown;
+  mongo?: unknown;
+  neo4j?: unknown;
+  canDelete?: boolean;
+};
+
+export type AdminPremiumPreview = Record<string, unknown> & {
+  user?: AdminUserRecord;
+  currentSubscription?: unknown;
+  proposedGrant?: unknown;
+  durationDays?: number;
+};
+
+export const getAdminUsers = (query: { q: string; limit: number; skip: number }) => {
+  const params = new URLSearchParams({
+    q: query.q,
+    limit: String(query.limit),
+    skip: String(query.skip),
+  });
+  return request<AdminUserListResponse>(`/users/admin/list?${params.toString()}`);
+};
+
+export const previewAdminUserDeletion = (personID: string) =>
+  request<AdminDeletePreview>(`/users/admin/${encodeURIComponent(personID)}/delete-preview`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+
+export const deleteAdminUser = (personID: string, confirmPersonID: string) =>
+  request<{ success: boolean; message?: string; cleanup?: unknown }>(`/users/${encodeURIComponent(personID)}`, {
+    method: "DELETE",
+    body: JSON.stringify({ confirmPersonID }),
+  });
+
+export const previewAdminPremiumGrant = (personID: string, durationDays: 30 | 90 | 365) =>
+  request<AdminPremiumPreview>(`/users/admin/${encodeURIComponent(personID)}/premium/preview`, {
+    method: "POST",
+    body: JSON.stringify({ durationDays }),
+  });
+
+export const grantAdminPremium = (personID: string, durationDays: 30 | 90 | 365, confirmPersonID: string) =>
+  request<{ success: boolean; user?: AdminUserRecord }>(`/users/admin/${encodeURIComponent(personID)}/premium/grant`, {
+    method: "POST",
+    body: JSON.stringify({ durationDays, confirmPersonID }),
+  });
 
 const saveSession = (result: AuthResponse) => {
   localStorage.setItem(AUTH_TOKEN_KEY, result.token);

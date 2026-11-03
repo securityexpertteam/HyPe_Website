@@ -41,13 +41,13 @@ export default function DownloadAppLink({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/80 px-4 backdrop-blur-xl"
+              className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto overscroll-contain bg-background/90 px-4 py-4 backdrop-blur-xl sm:items-center"
             >
               <motion.div
                 initial={{ y: 24, scale: 0.96, opacity: 0 }}
                 animate={{ y: 0, scale: 1, opacity: 1 }}
                 exit={{ y: 24, scale: 0.96, opacity: 0 }}
-                className="relative w-full max-w-xl rounded-[2rem] border border-white/10 bg-background p-6 shadow-2xl md:p-8"
+                className="relative my-auto max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-[2rem] border border-white/10 bg-background p-6 shadow-2xl md:p-8"
               >
                 <button
                   type="button"

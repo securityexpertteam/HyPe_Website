@@ -5,9 +5,10 @@ import lampWithGenie from '../assets/lamp-with-genie-photoroom.png';
 
 interface LandingEntranceProps {
   onEnter: () => void;
+  onSkip: () => void;
 }
 
-const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter }) => {
+const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) => {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -123,6 +124,13 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter }) => {
           Unleash the power of high-performance AI designed for elite growth.
         </p>
       </motion.div>
+      <button
+        type="button"
+        onClick={onSkip}
+        className="absolute bottom-4 right-4 z-20 rounded-full border border-white/20 bg-black/50 px-5 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-lg backdrop-blur-md transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-primary"
+      >
+        Skip intro
+      </button>
     </motion.div>
   );
 };

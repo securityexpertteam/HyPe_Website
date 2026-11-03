@@ -35,7 +35,7 @@ export default function App() {
     <>
       <AnimatePresence mode="wait">
         {appState === "entrance" && (
-          <LandingEntrance key="entrance" onEnter={() => setAppState("video")} />
+          <LandingEntrance key="entrance" onEnter={() => setAppState("video")} onSkip={() => setAppState("main")} />
         )}
         
         {appState === "video" && (
@@ -51,7 +51,7 @@ export default function App() {
         initial={{ opacity: 0 }}
         animate={{ opacity: appState === "main" ? 1 : 0 }}
         transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
-        className={`relative bg-background overflow-x-hidden ${appState !== "main" ? "h-screen overflow-hidden" : ""}`}
+        className={`relative min-h-screen bg-background overflow-x-hidden ${appState !== "main" ? "h-screen overflow-hidden" : ""}`}
       >
         <div className={appState === "main" ? "block" : "hidden"}>
           <Navbar />
