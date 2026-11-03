@@ -69,6 +69,25 @@ export default function DownloadAppLink({
                 Get early access to HyPe Genie AI while our Play Store listing is being prepared. The app download is hosted securely through Google Drive.
               </p>
 
+              <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <a
+                  href={appDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-4 py-4 text-center text-xs font-bold uppercase leading-tight tracking-wide sm:text-sm"
+                >
+                  <Download className="h-5 w-5 shrink-0" />
+                  <span>Continue to Download</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="btn-outline flex min-h-14 w-full items-center justify-center rounded-full px-4 py-4 text-center text-xs font-bold uppercase leading-tight tracking-wide sm:text-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+
               <div className="mb-6 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left text-sm text-white/70">
                 <p>1. Open the Play Store app.</p>
                 <p>2. Tap your profile picture at the top right.</p>
@@ -86,25 +105,6 @@ export default function DownloadAppLink({
               <p className="mb-6 text-xs leading-relaxed text-white/40">
                 We recommend downloading HyPe Genie AI only from this page to make sure you receive the latest official app build.
               </p>
-
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <a
-                  href={appDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary flex flex-1 items-center justify-center gap-3 px-6 py-4 text-center"
-                >
-                  <Download className="h-5 w-5" />
-                  Continue to Download
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="btn-outline flex-1 px-6 py-4"
-                >
-                  Cancel
-                </button>
-              </div>
               </motion.div>
             </motion.div>
           )}

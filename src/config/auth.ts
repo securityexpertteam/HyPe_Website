@@ -70,6 +70,22 @@ export type AdminUserListResponse = {
   skip: number;
 };
 
+export type AdminUserCreateInput = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  occupation?: string;
+  gender?: string;
+};
+
+export const createAdminUser = (input: AdminUserCreateInput) =>
+  request<{ success: boolean; user: AdminUserRecord }>("/users/admin/create", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
 export type AdminDeletePreview = Record<string, unknown> & {
   user?: AdminUserRecord;
   target?: AdminUserRecord;

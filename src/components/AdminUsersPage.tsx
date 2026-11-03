@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Check, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Check, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserPlus, UserRound, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   AdminMfaChallenge,
@@ -6,6 +6,7 @@ import {
   AdminPremiumPreview,
   AdminUserRecord,
   ApiError,
+  createAdminUser,
   deleteAdminUser,
   getAdminUsers,
   grantAdminPremium,
@@ -77,6 +78,20 @@ export default function AdminUsersPage() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaLoading, setMfaLoading] = useState(false);
   const [mfaError, setMfaError] = useState("");
+  const [adminAccessVerified, setAdminAccessVerified] = useState(false);
+  const [creationOpen, setCreationOpen] = useState(false);
+  const [creationLoading, setCreationLoading] = useState(false);
+  const [creationError, setCreationError] = useState("");
+  const [creationForm, setCreationForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    occupation: "",
+    gender: "",
+    password: "",
+    confirmPassword: "",
+  });
 
   const storeMfaChallenge = (challenge: AdminMfaChallenge | null) => {
     mfaChallengeRef.current = challenge;
@@ -94,9 +109,11 @@ export default function AdminUsersPage() {
         limit: pageSize,
         skip: page * pageSize,
       });
+      setAdminAccessVerified(true);
       setUsers(result.items);
       setTotal(result.total);
     } catch (loadError) {
+      setAdminAccessVerified(false);
       if (isAdminMfaError(loadError)) {
         setUsers([]);
         setTotal(0);
@@ -317,6 +334,48 @@ export default function AdminUsersPage() {
     }
   };
 
+  const submitCreateUser = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCreationError("");
+    if (!passwordPattern.test(creationForm.password)) {
+      setCreationError("Password must be 10+ characters with uppercase, lowercase, number, and symbol, and no spaces.");
+      return;
+    }
+    if (creationForm.password !== creationForm.confirmPassword) {
+      setCreationError("Passwords do not match.");
+      return;
+    }
+    setCreationLoading(true);
+    try {
+      const result = await createAdminUser({
+        firstName: creationForm.firstName.trim(),
+        lastName: creationForm.lastName.trim(),
+        email: creationForm.email.trim(),
+        password: creationForm.password,
+        phone: creationForm.phone.trim() || undefined,
+        occupation: creationForm.occupation.trim() || undefined,
+        gender: creationForm.gender || undefined,
+      });
+      setNotice(`Created standard user ${result.user.email || result.user.personID}. Share the initial password securely; it is not emailed.`);
+      setCreationForm({
+        firstName: "",
+        lastName: "",
+        email: "",
+        phone: "",
+        occupation: "",
+        gender: "",
+        password: "",
+        confirmPassword: "",
+      });
+      setCreationOpen(false);
+      await loadUsers();
+    } catch (createError) {
+      setCreationError(createError instanceof Error ? createError.message : "Unable to create the user.");
+    } finally {
+      setCreationLoading(false);
+    }
+  };
+
   if (admin?.role !== "system_admin") {
     return (
       <main className="min-h-screen bg-background px-5 py-16 text-white">
@@ -347,6 +406,15 @@ export default function AdminUsersPage() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {adminAccessVerified && (
+              <button
+                type="button"
+                onClick={() => { setCreationOpen((open) => !open); setCreationError(""); }}
+                className="btn-primary flex items-center gap-2 px-4 py-3 text-xs"
+              >
+                <UserPlus className="h-4 w-4" />Create user
+              </button>
+            )}
             <button type="button" onClick={() => void loadUsers()} disabled={loading} className="btn-outline flex items-center gap-2 px-4 py-3 text-xs disabled:opacity-50">
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh
             </button>
@@ -385,6 +453,71 @@ export default function AdminUsersPage() {
                   </div>
                   {mfaError && <p role="alert" className="mt-3 text-sm text-red-200">{mfaError}</p>}
                 </div>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {creationOpen && adminAccessVerified && (
+          <section aria-labelledby="create-user-title" className="mb-6 rounded-2xl border border-primary/25 bg-primary/[0.04] p-5 sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 id="create-user-title" className="font-display text-xl font-bold">Create standard user</h2>
+                <p className="mt-1 text-sm leading-6 text-white/60">
+                  The initial password is set here and is not emailed. Share it through a secure channel and ask the user to change it.
+                </p>
+              </div>
+              <button type="button" aria-label="Close create user form" onClick={() => setCreationOpen(false)} className="rounded-lg border border-white/10 p-2 text-white/60 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={(event) => void submitCreateUser(event)} className="grid gap-4 md:grid-cols-2">
+              <label className="space-y-2 text-sm text-white/75">
+                <span>First name <span className="text-red-300">*</span></span>
+                <input required autoComplete="given-name" maxLength={100} value={creationForm.firstName} onChange={(event) => setCreationForm((form) => ({ ...form, firstName: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Last name <span className="text-red-300">*</span></span>
+                <input required autoComplete="family-name" maxLength={100} value={creationForm.lastName} onChange={(event) => setCreationForm((form) => ({ ...form, lastName: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Email <span className="text-red-300">*</span></span>
+                <input required type="email" autoComplete="email" maxLength={254} value={creationForm.email} onChange={(event) => setCreationForm((form) => ({ ...form, email: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Phone (optional)</span>
+                <input type="tel" autoComplete="tel" maxLength={32} value={creationForm.phone} onChange={(event) => setCreationForm((form) => ({ ...form, phone: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Occupation (optional)</span>
+                <input maxLength={100} value={creationForm.occupation} onChange={(event) => setCreationForm((form) => ({ ...form, occupation: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Gender (optional)</span>
+                <select value={creationForm.gender} onChange={(event) => setCreationForm((form) => ({ ...form, gender: event.target.value }))} className={inputClass}>
+                  <option value="">Not specified</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Initial password <span className="text-red-300">*</span></span>
+                <input required type="password" autoComplete="new-password" value={creationForm.password} onChange={(event) => setCreationForm((form) => ({ ...form, password: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="space-y-2 text-sm text-white/75">
+                <span>Confirm password <span className="text-red-300">*</span></span>
+                <input required type="password" autoComplete="new-password" value={creationForm.confirmPassword} onChange={(event) => setCreationForm((form) => ({ ...form, confirmPassword: event.target.value }))} className={inputClass} />
+              </label>
+              <p className="text-xs leading-5 text-white/45 md:col-span-2">Use at least 10 characters with uppercase and lowercase letters, a number, and a symbol. Spaces are not allowed.</p>
+              {creationError && <p role="alert" className="text-sm text-red-200 md:col-span-2">{creationError}</p>}
+              <div className="flex flex-wrap gap-3 md:col-span-2">
+                <button type="submit" disabled={creationLoading} className="btn-primary flex items-center justify-center gap-2 px-5 py-3 text-xs disabled:cursor-not-allowed disabled:opacity-50">
+                  {creationLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+                  Create account
+                </button>
+                <button type="button" disabled={creationLoading} onClick={() => setCreationOpen(false)} className="btn-outline px-5 py-3 text-xs disabled:opacity-50">Cancel</button>
               </div>
             </form>
           </section>
