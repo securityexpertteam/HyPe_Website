@@ -169,6 +169,8 @@ export const getStoredUser = (): AuthUser | null => {
   }
 };
 
+export const getCurrentUserProfile = () => request<AuthUser>("/users/me");
+
 export const signIn = async (email: string, password: string) =>
   saveSession(await request<AuthResponse>("/auth/login", {
     method: "POST",
