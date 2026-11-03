@@ -13,6 +13,7 @@ import Footer from "./components/Footer";
 import VideoSplash from "./components/VideoSplash";
 import LandingEntrance from "./components/LandingEntrance";
 import LegalPage, { getLegalPageKey } from "./components/LegalPages";
+import AdminUsersPage from "./components/AdminUsersPage";
 import { AnimatePresence, motion } from "motion/react";
 import introVideo from "./assets/v2_watermarked-5050015b-c444-4c01-9d80-a6d7a309a761_processed.mp4";
 
@@ -21,6 +22,10 @@ type AppState = "entrance" | "video" | "main";
 export default function App() {
   const [appState, setAppState] = useState<AppState>("entrance");
   const legalPageKey = typeof window !== "undefined" ? getLegalPageKey(window.location.pathname) : null;
+
+  if (typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "") === "/admin/users") {
+    return <AdminUsersPage />;
+  }
 
   if (legalPageKey) {
     return <LegalPage pageKey={legalPageKey} />;

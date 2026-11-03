@@ -5,6 +5,7 @@ const AUTH_USER_KEY = "hype_auth_user";
 export type AuthUser = {
   personID?: string;
   id?: string;
+  role?: "standard_user" | "system_admin";
   email?: string;
   firstName?: string;
   lastName?: string;
@@ -30,11 +31,44 @@ const request = async <T>(path: string, options: RequestInit = {}): Promise<T> =
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error("Invalid credentials. Please check your email and password.");
+      throw new Error(payload?.message || payload?.error || (response.status === 403
+        ? "Admin access is required. Please check your account permissions and MFA status."
+        : "Your session has expired. Please sign in again."));
     }
     throw new Error(payload?.message || payload?.error || `Request failed (${response.status})`);
   }
   return payload as T;
+};
+
+export type AdminUserRecord = {
+  personID: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  role?: string;
+  subscriptionStatus?: string | null;
+  subscriptionPlan?: string | null;
+  subscriptionValidUntil?: string | null;
+};
+
+export const getAdminUsers = async (): Promise<AdminUserRecord[]> => {
+  const users: AdminUserRecord[] = [];
+  const limit = 1000;
+  const maxUsers = 100_000;
+
+  while (users.length < maxUsers) {
+    const page = await request<AdminUserRecord[]>(
+      `/users?limit=${limit}&skip=${users.length}`,
+    );
+    if (!Array.isArray(page)) {
+      throw new Error("The users API returned an invalid response.");
+    }
+    users.push(...page);
+    if (page.length < limit) return users;
+  }
+
+  throw new Error("The directory exceeds the supported result limit. Narrow the search in the admin API.");
 };
 
 const saveSession = (result: AuthResponse) => {
