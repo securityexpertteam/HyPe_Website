@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { Menu, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import genieLogo from "../assets/Genie Logo.png";
 import DownloadAppLink from "./DownloadAppLink";
@@ -15,6 +15,13 @@ export default function Navbar() {
   const [authMode, setAuthMode] = useState<"signin" | "signup" | null>(null);
   const [premiumOpen, setPremiumOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const isAdmin = user?.role === "system_admin";
+  const handleAuthSuccess = (signedInUser: AuthUser) => {
+    setUser(signedInUser);
+    if (signedInUser.role === "system_admin") {
+      window.location.assign("/admin/users");
+    }
+  };
 
   return (
     <motion.nav 
@@ -43,7 +50,7 @@ export default function Navbar() {
         </div>
 
           <div className="hidden items-center gap-3 lg:flex">
-            {user ? <><button type="button" onClick={() => setPremiumOpen(true)} className="btn-primary px-5 py-3 text-xs">Become premium</button><button type="button" onClick={() => { signOut(); setUser(null); }} className="btn-outline px-4 py-3 text-xs">Sign out</button></> : <><button type="button" onClick={() => setAuthMode("signin")} className="btn-outline px-4 py-3 text-xs">Sign in</button><button type="button" onClick={() => setAuthMode("signup")} className="btn-primary px-5 py-3 text-xs">Sign up</button></>}
+            {user ? <>{isAdmin ? <a href="/admin/users" className="btn-primary flex items-center gap-2 px-5 py-3 text-xs"><ShieldCheck className="h-4 w-4" />Admin users</a> : <button type="button" onClick={() => setPremiumOpen(true)} className="btn-primary px-5 py-3 text-xs">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); }} className="btn-outline px-4 py-3 text-xs">Sign out</button></> : <><button type="button" onClick={() => setAuthMode("signin")} className="btn-outline px-4 py-3 text-xs">Sign in</button><button type="button" onClick={() => setAuthMode("signup")} className="btn-primary px-5 py-3 text-xs">Sign up</button></>}
             {!user && <WaitlistModal className="btn-outline px-4 py-3 text-xs">Join Waitlist</WaitlistModal>}
         </div>
 
@@ -70,15 +77,15 @@ export default function Navbar() {
               <a href="#ecosystem" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Ecosystem</a>
               <a href="#security" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Security</a>
               <div className="grid w-full gap-3 pt-4">
-                {user ? <><button type="button" onClick={() => { setPremiumOpen(true); setIsOpen(false); }} className="btn-primary py-4 text-sm">Become premium</button><button type="button" onClick={() => { signOut(); setUser(null); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign out</button></> : <><button type="button" onClick={() => { setAuthMode("signin"); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign in</button><button type="button" onClick={() => { setAuthMode("signup"); setIsOpen(false); }} className="btn-primary py-4 text-sm">Sign up</button><WaitlistModal className="btn-outline py-4 text-sm" onOpen={() => setIsOpen(false)}>Join Waitlist</WaitlistModal></>}
+                {user ? <>{isAdmin ? <a href="/admin/users" onClick={() => setIsOpen(false)} className="btn-primary flex items-center justify-center gap-2 py-4 text-sm"><ShieldCheck className="h-4 w-4" />Admin users</a> : <button type="button" onClick={() => { setPremiumOpen(true); setIsOpen(false); }} className="btn-primary py-4 text-sm">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign out</button></> : <><button type="button" onClick={() => { setAuthMode("signin"); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign in</button><button type="button" onClick={() => { setAuthMode("signup"); setIsOpen(false); }} className="btn-primary py-4 text-sm">Sign up</button><WaitlistModal className="btn-outline py-4 text-sm" onOpen={() => setIsOpen(false)}>Join Waitlist</WaitlistModal></>}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSuccess={setUser} onForgotPassword={() => { setAuthMode(null); setResetOpen(true); }} />
+      <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSuccess={handleAuthSuccess} onForgotPassword={() => { setAuthMode(null); setResetOpen(true); }} />
       <PasswordResetModal isOpen={resetOpen} onClose={() => setResetOpen(false)} onBackToSignIn={() => { setResetOpen(false); setAuthMode("signin"); }} />
-      <PremiumModal isOpen={premiumOpen} onClose={() => setPremiumOpen(false)} />
+      {!isAdmin && <PremiumModal isOpen={premiumOpen} onClose={() => setPremiumOpen(false)} />}
     </motion.nav>
   );
 }
