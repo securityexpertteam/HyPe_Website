@@ -1,23 +1,44 @@
 import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Check, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
+  AdminMfaChallenge,
   AdminDeletePreview,
   AdminPremiumPreview,
   AdminUserRecord,
+  ApiError,
   deleteAdminUser,
   getAdminUsers,
   grantAdminPremium,
   previewAdminPremiumGrant,
   previewAdminUserDeletion,
   getStoredUser,
+  requestAdminMfaChallenge,
   resetPasswordWithOtp,
   signOut,
   startPasswordReset,
+  verifyAdminMfa,
 } from "../config/auth";
 
 const pageSize = 25;
 const inputClass = "w-full rounded-xl border border-white/10 bg-[#071126] px-4 py-3 text-white outline-none transition focus:border-primary";
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d])\S{10,}$/;
+const ADMIN_MFA_CHALLENGE_KEY = "hype_admin_mfa_challenge";
+
+const readStoredAdminMfaChallenge = (): AdminMfaChallenge | null => {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_MFA_CHALLENGE_KEY);
+    if (!raw) return null;
+    const challenge = JSON.parse(raw) as AdminMfaChallenge;
+    return challenge.challengeID && Date.parse(challenge.expiresAt) > Date.now() ? challenge : null;
+  } catch {
+    return null;
+  }
+};
+
+const isAdminMfaError = (error: unknown) =>
+  error instanceof ApiError &&
+  error.status === 403 &&
+  /admin mfa verification (required|expired)/i.test(error.message);
 
 const displayName = (user: AdminUserRecord) =>
   `${user.firstName || ""} ${user.lastName || ""}`.trim() || "—";
@@ -51,6 +72,18 @@ export default function AdminUsersPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionNotice, setActionNotice] = useState("");
+  const [mfaChallenge, setMfaChallenge] = useState<AdminMfaChallenge | null>(readStoredAdminMfaChallenge);
+  const mfaChallengeRef = useRef(mfaChallenge);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaLoading, setMfaLoading] = useState(false);
+  const [mfaError, setMfaError] = useState("");
+
+  const storeMfaChallenge = (challenge: AdminMfaChallenge | null) => {
+    mfaChallengeRef.current = challenge;
+    setMfaChallenge(challenge);
+    if (challenge) sessionStorage.setItem(ADMIN_MFA_CHALLENGE_KEY, JSON.stringify(challenge));
+    else sessionStorage.removeItem(ADMIN_MFA_CHALLENGE_KEY);
+  };
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -64,11 +97,59 @@ export default function AdminUsersPage() {
       setUsers(result.items);
       setTotal(result.total);
     } catch (loadError) {
+      if (isAdminMfaError(loadError)) {
+        setUsers([]);
+        setTotal(0);
+        setError("");
+        if (!mfaChallengeRef.current) {
+          setMfaLoading(true);
+          setMfaError("");
+          try {
+            storeMfaChallenge(await requestAdminMfaChallenge());
+          } catch (challengeError) {
+            setError(challengeError instanceof Error ? challengeError.message : "Unable to send an admin verification code.");
+          } finally {
+            setMfaLoading(false);
+          }
+        }
+        return;
+      }
       setError(loadError instanceof Error ? loadError.message : "Unable to load users.");
     } finally {
       setLoading(false);
     }
   }, [debouncedSearch, page]);
+
+  const sendAdminMfaCode = async () => {
+    setMfaLoading(true);
+    setMfaError("");
+    try {
+      storeMfaChallenge(await requestAdminMfaChallenge());
+      setMfaCode("");
+    } catch (challengeError) {
+      setMfaError(challengeError instanceof Error ? challengeError.message : "Unable to send an admin verification code.");
+    } finally {
+      setMfaLoading(false);
+    }
+  };
+
+  const submitAdminMfa = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const challenge = mfaChallengeRef.current;
+    if (!challenge || !/^\d{6}$/.test(mfaCode)) return;
+    setMfaLoading(true);
+    setMfaError("");
+    try {
+      await verifyAdminMfa(challenge.challengeID, mfaCode);
+      storeMfaChallenge(null);
+      setMfaCode("");
+      await loadUsers();
+    } catch (verificationError) {
+      setMfaError(verificationError instanceof Error ? verificationError.message : "Unable to verify admin access.");
+    } finally {
+      setMfaLoading(false);
+    }
+  };
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
 
@@ -272,6 +353,42 @@ export default function AdminUsersPage() {
             <button type="button" onClick={() => { signOut(); window.location.assign("/"); }} className="btn-outline px-4 py-3 text-xs">Sign out</button>
           </div>
         </header>
+
+        {mfaChallenge && (
+          <section aria-labelledby="admin-mfa-title" className="mb-6 rounded-2xl border border-primary/30 bg-primary/5 p-5 sm:p-6">
+            <form onSubmit={(event) => void submitAdminMfa(event)} className="mx-auto max-w-xl">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                <div className="flex-1">
+                  <h2 id="admin-mfa-title" className="font-display text-xl font-bold">Verify admin access</h2>
+                  <p className="mt-1 text-sm leading-6 text-white/65">
+                    Enter the six-digit code sent to {mfaChallenge.email}. The code expires in five minutes.
+                  </p>
+                  <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                    <input
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={mfaCode}
+                      onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                      className={`${inputClass} sm:max-w-[220px]`}
+                      placeholder="Six-digit code"
+                      aria-label="Admin email verification code"
+                    />
+                    <button type="submit" disabled={mfaLoading || mfaCode.length !== 6} className="btn-primary flex items-center justify-center gap-2 px-5 py-3 text-xs disabled:cursor-not-allowed disabled:opacity-50">
+                      {mfaLoading && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                      Verify code
+                    </button>
+                    <button type="button" onClick={() => void sendAdminMfaCode()} disabled={mfaLoading} className="btn-outline px-4 py-3 text-xs disabled:opacity-50">
+                      Send new code
+                    </button>
+                  </div>
+                  {mfaError && <p role="alert" className="mt-3 text-sm text-red-200">{mfaError}</p>}
+                </div>
+              </div>
+            </form>
+          </section>
+        )}
 
         <section className="mb-6 grid gap-4 md:grid-cols-3">
           <div className="glass-card rounded-2xl p-5">

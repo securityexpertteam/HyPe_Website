@@ -13,9 +13,18 @@ export type AuthUser = {
   subscriptionStatus?: string;
   subscriptionPlan?: string;
   subscriptionValidUntil?: string | null;
+  adminMfaVerifiedAt?: string | null;
+  adminMfaMethod?: "email_otp" | null;
 };
 
 type AuthResponse = { user: AuthUser; token: string; refreshToken?: string };
+
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 
 const request = async <T>(path: string, options: RequestInit = {}): Promise<T> => {
   const token = localStorage.getItem(AUTH_TOKEN_KEY);
@@ -30,12 +39,12 @@ const request = async <T>(path: string, options: RequestInit = {}): Promise<T> =
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new Error(payload?.message || payload?.error || (response.status === 403
+    const message = payload?.message || payload?.error || (response.status === 401
+      ? "Your session has expired. Please sign in again."
+      : response.status === 403
         ? "Admin access is required. Please check your account permissions and MFA status."
-        : "Your session has expired. Please sign in again."));
-    }
-    throw new Error(payload?.message || payload?.error || `Request failed (${response.status})`);
+        : `Request failed (${response.status})`);
+    throw new ApiError(message, response.status);
   }
   return payload as T;
 };
@@ -85,6 +94,25 @@ export const getAdminUsers = (query: { q: string; limit: number; skip: number })
   });
   return request<AdminUserListResponse>(`/users/admin/list?${params.toString()}`);
 };
+
+export type AdminMfaChallenge = {
+  challengeID: string;
+  expiresAt: string;
+  method: "email_otp";
+  email: string;
+};
+
+export const requestAdminMfaChallenge = () =>
+  request<AdminMfaChallenge>("/auth/admin-mfa/challenge", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+
+export const verifyAdminMfa = async (challengeID: string, otp: string) =>
+  saveSession(await request<AuthResponse>("/auth/admin-mfa/verify", {
+    method: "POST",
+    body: JSON.stringify({ challengeID, otp }),
+  }));
 
 export const previewAdminUserDeletion = (personID: string) =>
   request<AdminDeletePreview>(`/users/admin/${encodeURIComponent(personID)}/delete-preview`, {
