@@ -154,6 +154,12 @@ export const grantAdminPremium = (personID: string, durationDays: 30 | 90 | 365,
     body: JSON.stringify({ durationDays, confirmPersonID }),
   });
 
+export const revokeAdminPremium = (personID: string, confirmPersonID: string) =>
+  request<{ success: boolean; message?: string; user?: AdminUserRecord }>(`/users/admin/${encodeURIComponent(personID)}/premium/revoke`, {
+    method: "POST",
+    body: JSON.stringify({ confirmPersonID }),
+  });
+
 const saveSession = (result: AuthResponse) => {
   localStorage.setItem(AUTH_TOKEN_KEY, result.token);
   localStorage.setItem(AUTH_USER_KEY, JSON.stringify(result.user));

@@ -9,6 +9,7 @@ interface VideoSplashProps {
 const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [showSkip, setShowSkip] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -17,12 +18,13 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
     onComplete();
   };
 
-  const handleUserInteraction = () => {
+  const enableAudio = () => {
     const video = videoRef.current;
     if (!video || isEnded) return;
+    setIsMuted(false);
+    video.muted = false;
+    video.volume = 1;
     if (video.paused) {
-      video.muted = false;
-      video.volume = 1;
       video.play().catch(err => {
         console.error("Video play failed on interaction:", err);
       });
@@ -32,7 +34,6 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
   useEffect(() => {
     const video = videoRef.current;
     if (video && isVideoLoaded) {
-      video.muted = true;
       video.play().catch(err => {
         console.error("Video play failed:", err);
       });
@@ -54,15 +55,13 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.8, ease: "power2.out" }}
-      onClick={handleUserInteraction}
-      onTouchStart={handleUserInteraction}
       className="fixed inset-0 z-[100] bg-black flex items-center justify-center overflow-hidden"
     >
       <div className="relative w-full h-full overflow-hidden">
         <video
           ref={videoRef}
           playsInline
-          muted
+          muted={isMuted}
           autoPlay
           onLoadedData={() => setIsVideoLoaded(true)}
           onEnded={handleEnded}
@@ -74,6 +73,16 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
           Your browser does not support the video tag.
         </video>
       </div>
+
+      {isVideoLoaded && isMuted && !isEnded && (
+        <button
+          type="button"
+          onClick={enableAudio}
+          className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-[110] rounded-full border border-white/20 bg-black/50 px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white backdrop-blur-md transition hover:bg-white/15 sm:right-10 sm:top-10"
+        >
+          Enable sound
+        </button>
+      )}
 
       {/* Keep the main site reachable if mobile playback is blocked. */}
       <AnimatePresence>

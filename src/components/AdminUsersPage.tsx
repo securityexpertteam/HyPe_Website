@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Check, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserPlus, UserRound, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Ban, ChevronLeft, ChevronRight, Check, Crown, KeyRound, LoaderCircle, LockKeyhole, RefreshCw, Search, ShieldCheck, Trash2, UserPlus, UserRound, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   AdminMfaChallenge,
@@ -14,6 +14,7 @@ import {
   previewAdminUserDeletion,
   getStoredUser,
   requestAdminMfaChallenge,
+  revokeAdminPremium,
   resetPasswordWithOtp,
   signOut,
   startPasswordReset,
@@ -59,7 +60,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [adminAction, setAdminAction] = useState<"delete" | "premium" | null>(null);
+  const [adminAction, setAdminAction] = useState<"delete" | "premium" | "revoke" | null>(null);
   const [actionTarget, setActionTarget] = useState<AdminUserRecord | null>(null);
   const [preview, setPreview] = useState<AdminDeletePreview | AdminPremiumPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -191,13 +192,14 @@ export default function AdminUsersPage() {
     setActionNotice("");
   };
 
-  const beginAdminAction = async (target: AdminUserRecord, action: "delete" | "premium") => {
+  const beginAdminAction = async (target: AdminUserRecord, action: "delete" | "premium" | "revoke") => {
     setAdminAction(action);
     setActionTarget(target);
     setPreview(null);
     setConfirmation("");
     setActionError("");
     setActionNotice("");
+    if (action === "revoke") return;
     setPreviewLoading(true);
     try {
       const result = action === "delete"
@@ -245,6 +247,9 @@ export default function AdminUsersPage() {
       } else if (adminAction === "premium") {
         await grantAdminPremium(actionTarget.personID, premiumDuration, confirmation.trim());
         setNotice(`Premium access granted for ${premiumDuration} days.`);
+      } else if (adminAction === "revoke") {
+        const result = await revokeAdminPremium(actionTarget.personID, confirmation.trim());
+        setNotice(result.message || `Premium access revoked for ${actionTarget.personID}.`);
       }
       setAdminAction(null);
       setActionTarget(null);
@@ -596,6 +601,9 @@ export default function AdminUsersPage() {
                         </button>
                         <button type="button" onClick={() => void beginAdminAction(user, "delete")} disabled={user.role === "system_admin" || actionLoading} title={user.role === "system_admin" ? "System-admin accounts cannot be deleted." : "Preview related records before deletion."} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-red-400/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
                         <button type="button" onClick={() => void beginAdminAction(user, "premium")} disabled={user.role !== "standard_user" || actionLoading} title={user.role !== "standard_user" ? "Premium grants are restricted to standard users." : "Preview premium grant."} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-amber-300/40 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-30"><Crown className="h-4 w-4" /></button>
+                        {user.role === "standard_user" && user.subscriptionStatus === "active" && (
+                          <button type="button" onClick={() => void beginAdminAction(user, "revoke")} disabled={actionLoading} title="Revoke premium access." aria-label={`Revoke premium access for ${displayName(user)}`} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-red-400/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"><Ban className="h-4 w-4" /></button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -619,9 +627,9 @@ export default function AdminUsersPage() {
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/85 px-4 py-6 backdrop-blur-xl" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeAdminAction()}>
             <section role="dialog" aria-modal="true" aria-labelledby="admin-action-title" className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/10 bg-[#071126] p-6 shadow-2xl sm:p-8">
               <button type="button" onClick={closeAdminAction} disabled={actionLoading || previewLoading} aria-label="Close action preview" className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-white/55 hover:text-white disabled:opacity-40"><X className="h-4 w-4" /></button>
-              <p className="text-xs font-bold uppercase tracking-[.25em] text-primary">Server-generated preview</p>
+              <p className="text-xs font-bold uppercase tracking-[.25em] text-primary">{adminAction === "revoke" ? "Admin action" : "Server-generated preview"}</p>
               <h2 id="admin-action-title" className="mt-2 font-display text-2xl font-black">
-                {adminAction === "delete" ? "Delete account and related records" : "Grant premium access"}
+                {adminAction === "delete" ? "Delete account and related records" : adminAction === "revoke" ? "Revoke premium access" : "Grant premium access"}
               </h2>
               <p className="mt-2 text-sm text-white/55">{displayName(actionTarget)} · <span className="font-mono">{actionTarget.personID}</span></p>
 
@@ -636,7 +644,7 @@ export default function AdminUsersPage() {
                 </label>
               )}
 
-              <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
+              {adminAction !== "revoke" && <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
                 {previewLoading ? (
                   <div className="flex items-center gap-3 py-5 text-sm text-white/55"><LoaderCircle className="h-5 w-5 animate-spin text-primary" />Loading preview from the server…</div>
                 ) : preview ? (
@@ -644,7 +652,7 @@ export default function AdminUsersPage() {
                 ) : (
                   <p className="py-5 text-sm text-white/45">Preview could not be loaded. No changes have been made.</p>
                 )}
-              </div>
+              </div>}
 
               {adminAction === "delete" && (preview as AdminDeletePreview | null)?.canDelete === false && (
                 <p className="mt-4 rounded-xl border border-red-300/20 bg-red-300/5 p-3 text-sm text-red-200">
@@ -659,13 +667,15 @@ export default function AdminUsersPage() {
               <p className="mt-2 text-xs leading-5 text-white/45">
                 {adminAction === "delete"
                   ? "Deletion is permanent. The server validates this confirmation and verifies cleanup."
-                  : `This will grant ${premiumDuration} days of premium access to this standard account.`}
+                  : adminAction === "revoke"
+                    ? "This will immediately disable premium access for this account."
+                    : `This will grant ${premiumDuration} days of premium access to this standard account.`}
               </p>
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button type="button" onClick={closeAdminAction} disabled={actionLoading || previewLoading} className="btn-outline px-6 py-3 text-xs">Cancel</button>
-                <button type="button" onClick={() => void confirmAdminAction()} disabled={actionLoading || previewLoading || !preview || confirmation.trim() !== actionTarget.personID || (adminAction === "delete" && (preview as AdminDeletePreview).canDelete === false)} className={`flex items-center justify-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-40 ${adminAction === "delete" ? "bg-red-400 text-[#170b12] hover:bg-red-300" : "bg-amber-200 text-[#171207] hover:bg-amber-100"}`}>
+                <button type="button" onClick={() => void confirmAdminAction()} disabled={actionLoading || previewLoading || (adminAction !== "revoke" && !preview) || confirmation.trim() !== actionTarget.personID || (adminAction === "delete" && (preview as AdminDeletePreview).canDelete === false)} className={`flex items-center justify-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-40 ${adminAction === "delete" || adminAction === "revoke" ? "bg-red-400 text-[#170b12] hover:bg-red-300" : "bg-amber-200 text-[#171207] hover:bg-amber-100"}`}>
                   {actionLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  {adminAction === "delete" ? "Confirm deletion" : "Confirm premium grant"}
+                  {adminAction === "delete" ? "Confirm deletion" : adminAction === "revoke" ? "Confirm revocation" : "Confirm premium grant"}
                 </button>
               </div>
               {actionError && <p role="alert" className="mt-4 flex items-start gap-2 text-sm text-red-300"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{actionError}</p>}
