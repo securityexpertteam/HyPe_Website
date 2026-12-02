@@ -264,7 +264,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
             role="status"
             aria-live={counterComplete ? 'polite' : 'off'}
             aria-atomic="true"
-            aria-label={counterComplete ? '1,000+ members HyPed their Life..' : undefined}
+            aria-label={counterComplete ? '1,000+ members HyPed their Lives..' : undefined}
             className="flex min-h-[5rem] flex-col items-center justify-center"
           >
             <div className="flex flex-wrap items-baseline justify-center gap-x-3">
