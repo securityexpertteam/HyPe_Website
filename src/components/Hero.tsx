@@ -1,6 +1,6 @@
 import { motion, useScroll, useTransform, useSpring } from "motion/react";
 import { useRef, useState, useEffect } from "react";
-import genieLatest from "../assets/Genie Latest.png";
+import genieLatest from "../assets/Genie Latest.webp";
 import DownloadAppLink from "./DownloadAppLink";
 import WaitlistModal from "./WaitlistModal";
 
@@ -171,7 +171,8 @@ export default function Hero() {
             >
                <img 
                  src={characterImage} 
-                 alt="HyPe Genie AI" 
+                 alt="HyPe Genie AI genie mascot illustration"
+                 fetchPriority="high"
                  className="w-full h-full object-contain filter brightness-110 contrast-110 saturate-125"
                  onError={(e) => { (e.target as HTMLImageElement).src = 'https://placehold.co/600x600/020617/00D1FF?text=Genie+AI' }}
                />

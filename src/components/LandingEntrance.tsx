@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import ScratchLogo from './ScratchLogo';
-import lampWithGenie from '../assets/lamp-with-genie-photoroom.png';
+import lampWithGenie from '../assets/lamp-with-genie-photoroom.webp';
 
 const wordRevealDelays = [0.6, 1.1, 1.6, 2.3, 2.8, 3.3];
 

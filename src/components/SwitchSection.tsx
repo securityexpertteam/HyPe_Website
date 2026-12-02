@@ -1,24 +1,12 @@
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { User, Briefcase, CheckCircle2, Sparkles } from "lucide-react";
 import magicalLogo from "../assets/magical-logo.png";
-import personalInterfaceImage from "../assets/Hype-Geni-User-Login.jpg";
-import businessInterfaceImage from "../assets/Hype-for-business.jpg";
+import personalInterfaceImage from "../assets/Hype-Geni-User-Login.webp";
+import businessInterfaceImage from "../assets/Hype-for-business.webp";
 
 export default function SwitchSection() {
   const [mode, setMode] = useState<"personal" | "business">("personal");
-
-  // Preload images for instant switching
-  useEffect(() => {
-    const images = [
-      personalInterfaceImage,
-      businessInterfaceImage
-    ];
-    images.forEach(src => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, []);
 
   return (
     <section id="ecosystem" className="py-32 relative overflow-hidden scroll-mt-20">
@@ -124,6 +112,9 @@ export default function SwitchSection() {
                          exit={{ opacity: 0 }}
                          transition={{ duration: 0.3, ease: "easeOut" }}
                          className="absolute inset-0 w-full h-full object-cover"
+                         alt={mode === "personal" ? "HyPe Genie AI personal-mode app interface" : "HyPe Genie AI business-mode app interface"}
+                         loading="lazy"
+                         decoding="async"
                          onError={(e) => { 
                            (e.target as HTMLImageElement).src = mode === 'personal' 
                              ? 'https://placehold.co/600x1200/020617/00E5FF?text=Personal+Interface' 

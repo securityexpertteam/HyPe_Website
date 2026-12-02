@@ -1,6 +1,6 @@
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import { useEffect } from "react";
-import genieLogo from "../assets/Genie Logo.png";
+import genieLogo from "../assets/Genie Logo.webp";
 
 type LegalPageKey = "privacy-policy" | "terms-of-service" | "data-deletion" | "support" | "contact";
 

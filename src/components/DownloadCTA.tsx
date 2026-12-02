@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { Download, ShieldCheck, Zap } from "lucide-react";
-import appLandingPage from "../assets/app-landing-page.jpg";
+import appLandingPage from "../assets/app-landing-page.webp";
 import DownloadAppLink from "./DownloadAppLink";
 
 export default function DownloadCTA() {
@@ -64,7 +64,9 @@ export default function DownloadCTA() {
                     <img 
                       src={appLandingPage} 
                       className="w-full h-full object-cover brightness-110"
-                      alt="App Interface Mockup"
+                      alt="HyPe Genie AI mobile app welcome screen with personal and business modes"
+                      loading="lazy"
+                      decoding="async"
                       onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&q=80&w=600' }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />

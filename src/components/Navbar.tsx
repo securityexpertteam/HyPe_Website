@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "motion/react";
 import { Download, Menu, ShieldCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import genieLogo from "../assets/Genie Logo.png";
+import genieLogo from "../assets/Genie Logo.webp";
 import DownloadAppLink from "./DownloadAppLink";
 import WaitlistModal from "./WaitlistModal";
 import AuthModal from "./AuthModal";
@@ -79,7 +79,7 @@ export default function Navbar() {
             className="flex items-center gap-4 transition-all"
           >
             <div className="h-14 md:h-20">
-              <img src={genieLogo} alt="Logo" className="h-full w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+              <img src={genieLogo} alt="HyPe Genie AI" className="h-full w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
             </div>
           </motion.a>
         </div>

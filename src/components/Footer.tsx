@@ -1,4 +1,4 @@
-import genieLogo from "../assets/Genie Logo.png";
+import genieLogo from "../assets/Genie Logo.webp";
 
 const socialLinks = [
   {
