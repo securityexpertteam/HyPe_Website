@@ -1,11 +1,15 @@
-# HyPe Genie AI
+# HyPe Genie AI - Privacy-First Life Companion OS
 
-> HyPe Genie AI is a personal and business AI companion with tools for health and wellness, finances, social connection, personal growth, and business operations.
+> HyPe Genie AI is a Privacy-First Life Companion OS: a personal and business AI companion with tools for health and wellness, finances, social connection, personal growth, and business operations.
 
 ## Official website
 
 - https://www.hypegenieai.com/
 - Public support: support@hypegenieai.com
+
+## Privacy
+
+HyPe Genie AI's published Privacy Policy says it does not sell personal information. Users choose whether to grant optional device permissions. The policy explains data collection, use, sharing, retention, and privacy requests; review it for details.
 
 ## Personal mode
 
@@ -19,7 +23,11 @@ Business mode includes order and inventory tracking, business performance insigh
 
 ### What is HyPe Genie AI?
 
-It is a personal and business AI companion that brings together tools for wellness, finances, social connection, personal growth, and business operations.
+It is a Privacy-First Life Companion OS that brings together personal and business tools for wellness, finances, social connection, personal growth, and business operations.
+
+### What makes HyPe Genie AI privacy-first?
+
+Its published Privacy Policy says personal information is not sold, and users choose whether to grant optional device permissions. The policy explains data use, sharing, retention, and privacy requests.
 
 ### Is the app available?
 

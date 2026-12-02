@@ -1,6 +1,6 @@
 {
   "name": "HyPe Genie AI",
-  "description": "A personal and business AI companion with tools for health and wellness, finance, social connection, personal growth, and business operations.",
+  "description": "HyPe Genie AI is a Privacy-First Life Companion OS with personal and business tools for health, finances, social connection, personal growth, and business operations. Its published Privacy Policy says personal information is not sold.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

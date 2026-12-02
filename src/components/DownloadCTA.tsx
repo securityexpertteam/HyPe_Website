@@ -31,8 +31,8 @@ export default function DownloadCTA() {
                        <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div className="text-left">
-                       <h4 className="font-bold tracking-tight">Secure</h4>
-                       <span className="text-sm text-white/40">Bank-grade encryption</span>
+                       <h4 className="font-bold tracking-tight">Privacy-first</h4>
+                       <span className="text-sm text-white/40">We do not sell personal information</span>
                     </div>
                  </div>
                  <div className="flex items-center lg:items-start gap-4 justify-center lg:justify-start">
@@ -40,8 +40,8 @@ export default function DownloadCTA() {
                        <Zap className="w-6 h-6" />
                     </div>
                     <div className="text-left">
-                       <h4 className="font-bold tracking-tight">Fast</h4>
-                       <span className="text-sm text-white/40">Real-time local AI</span>
+                       <h4 className="font-bold tracking-tight">One companion</h4>
+                       <span className="text-sm text-white/40">Personal + business modes</span>
                     </div>
                  </div>
               </div>

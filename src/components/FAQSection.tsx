@@ -2,7 +2,12 @@ const questions = [
   {
     question: "What is HyPe Genie AI?",
     answer:
-      "HyPe Genie AI is a personal and business AI companion with tools for health and wellness, finances, social connection, personal growth, and business operations.",
+      "HyPe Genie AI is a Privacy-First Life Companion OS with personal and business tools for health and wellness, finances, social connection, personal growth, and business operations.",
+  },
+  {
+    question: "What makes HyPe Genie AI privacy-first?",
+    answer:
+      "HyPe Genie AI's published Privacy Policy says it does not sell personal information. You choose whether to grant optional device permissions, and the policy explains data use, sharing, and privacy requests.",
   },
   {
     question: "What can I do in Personal mode?",

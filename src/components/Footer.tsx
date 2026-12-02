@@ -28,7 +28,7 @@ export default function Footer() {
               <img src={genieLogo} alt="HyPe Genie AI" className="h-16 w-auto object-contain" />
             </div>
             <p className="text-white/40 max-w-sm leading-relaxed mb-8 font-sans">
-              The world's first hyper-personal assistant designed to bridge the gap between human intuition and artificial intelligence. Your wishes, managed with precision.
+              Your Privacy-First Life Companion OS for health, finances, social connection, personal growth, and business operations. We do not sell your personal information.
             </p>
             <div className="flex gap-4">
               {socialLinks.map((social) => (

@@ -64,18 +64,18 @@ export default function Hero() {
                 transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1] }}
                 className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-white/80 to-white/40 relative z-10 font-bold"
               >
-                Give Your Life HyPe
+                Your Privacy-First
               </motion.span>
             </div>
             
             <div className="overflow-visible py-1">
               <motion.span 
-                initial={{ scale: 0.5, opacity: 0, letterSpacing: "1.5em" }}
-                animate={{ scale: 1, opacity: 1, letterSpacing: "0.6em" }}
+                initial={{ scale: 0.5, opacity: 0, letterSpacing: "0.2em" }}
+                animate={{ scale: 1, opacity: 1, letterSpacing: "0em" }}
                 transition={{ duration: 2.2, delay: 0.6, ease: "easeOut" }}
-                className="block text-transparent bg-clip-text bg-gradient-to-r from-primary via-white to-primary font-serif italic text-2xl md:text-4xl lg:text-5xl lowercase mb-6"
+                className="block text-transparent bg-clip-text bg-gradient-to-r from-primary via-white to-primary font-serif italic text-xl md:text-3xl lg:text-4xl mb-6"
               >
-                with
+                Life Companion OS by
               </motion.span>
             </div>
 
@@ -114,26 +114,17 @@ export default function Hero() {
                   </div>
                 ))}
               </div>
-              
-              <div className="relative overflow-visible pb-6">
-                <motion.span 
-                  initial={{ y: 50, opacity: 0, scale: 0.5 }}
-                  animate={{ y: 0, opacity: 1, scale: 1 }}
-                  transition={{ 
-                    duration: 1.2, 
-                    delay: 2.2, 
-                    ease: "easeOut"
-                  }}
-                  className="block text-white italic opacity-40 font-light text-2xl md:text-4xl tracking-[0.2em] uppercase"
-                >
-                  Today
-                </motion.span>
-              </div>
             </div>
           </h1>
           
           <p className="text-lg md:text-xl text-white/70 mb-10 leading-relaxed font-sans max-w-md mx-auto text-center px-6">
-           The ultimate AI companion designed to optimize your health, wealth, and professional growth with precision.
+            One AI companion for health and wellness, finances, social commitments, personal growth, and business operations.
+          </p>
+          <p className="max-w-md px-6 text-center text-sm leading-relaxed text-white/55">
+            We do not sell your personal information.{" "}
+            <a href="/privacy-policy" className="text-primary underline underline-offset-4 hover:text-white">
+              Read our Privacy Policy
+            </a>
           </p>
 
           <div className="flex flex-col sm:flex-row justify-center gap-4 md:gap-6 pt-4 w-full px-8 sm:px-0">
