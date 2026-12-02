@@ -276,7 +276,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
               {counterComplete ? '1,000+' : counterValue.toLocaleString('en-US')}
             </motion.span>
             <div className="mt-1 flex flex-wrap justify-center gap-x-2">
-              {['community', 'members'].map((word, wordIndex) => (
+              {['members', 'HyPed', 'their', 'Life..'].map((word, wordIndex) => (
                 <motion.span
                   key={word}
                   initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
