@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import ScratchLogo from './ScratchLogo';
 import lampWithGenie from '../assets/lamp-with-genie-photoroom.webp';
@@ -14,11 +14,18 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioReadyRef = useRef(false);
   const playedWordsRef = useRef(new Set<number>());
+  const pendingWordSoundsRef = useRef(new Set<number>());
+  const [counterValue, setCounterValue] = useState(() => Math.floor(Math.random() * 1000));
+  const [counterComplete, setCounterComplete] = useState(false);
 
   const playWordSound = useCallback((wordIndex: number) => {
     if (playedWordsRef.current.has(wordIndex)) return;
     const audioContext = audioContextRef.current;
-    if (!audioReadyRef.current || !audioContext || audioContext.state !== 'running') return;
+    if (!audioContext || audioContext.state === 'closed') return;
+    if (!audioReadyRef.current || audioContext.state !== 'running') {
+      pendingWordSoundsRef.current.add(wordIndex);
+      return;
+    }
 
     playedWordsRef.current.add(wordIndex);
 
@@ -38,43 +45,52 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(frequency, now);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
       oscillator.connect(gain);
       gain.connect(audioContext.destination);
       oscillator.start(now);
-      oscillator.stop(now + 1.21);
+      oscillator.stop(now + 0.56);
 
       const overtone = audioContext.createOscillator();
       const overtoneGain = audioContext.createGain();
       overtone.type = 'sine';
       overtone.frequency.setValueAtTime(frequency * 2, now);
       overtoneGain.gain.setValueAtTime(0.0001, now);
-      overtoneGain.gain.exponentialRampToValueAtTime(0.008, now + 0.03);
-      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.012, now + 0.03);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
       overtone.connect(overtoneGain);
       overtoneGain.connect(audioContext.destination);
       overtone.start(now);
-      overtone.stop(now + 0.66);
+      overtone.stop(now + 0.33);
     });
   }, []);
 
   const resumeAudio = useCallback(() => {
     const audioContext = audioContextRef.current;
     if (!audioContext || audioContext.state === 'closed') return;
-    if (audioContext.state === 'running') {
+
+    const playPendingSounds = () => {
+      if (audioContextRef.current !== audioContext || audioContext.state !== 'running') return;
       audioReadyRef.current = true;
+      const pendingWords = [...pendingWordSoundsRef.current];
+      pendingWordSoundsRef.current.clear();
+      pendingWords.forEach((wordIndex, index) => {
+        window.setTimeout(() => playWordSound(wordIndex), index * 180);
+      });
+    };
+
+    if (audioContext.state === 'running') {
+      playPendingSounds();
       return;
     }
 
     void audioContext.resume().then(() => {
-      if (audioContextRef.current === audioContext && audioContext.state === 'running') {
-        audioReadyRef.current = true;
-      }
+      playPendingSounds();
     }).catch((error: unknown) => {
       console.error('Could not resume landing music:', error);
     });
-  }, []);
+  }, [playWordSound]);
 
   useEffect(() => {
     let audioContext: AudioContext | null = null;
@@ -112,6 +128,23 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
     };
   }, [playWordSound, resumeAudio]);
 
+  useEffect(() => {
+    let ticks = 0;
+    const interval = window.setInterval(() => {
+      ticks += 1;
+      if (ticks >= 24) {
+        setCounterValue(1000);
+        setCounterComplete(true);
+        window.clearInterval(interval);
+        return;
+      }
+
+      setCounterValue(Math.floor(Math.random() * 1000));
+    }, 80);
+
+    return () => window.clearInterval(interval);
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -130,10 +163,10 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.5, duration: 0.8 }}
-        className="relative z-10 flex flex-col items-center gap-6 md:gap-12"
+        className="relative z-10 flex flex-col items-center gap-4 md:gap-8"
       >
-        <div className="flex flex-col items-center gap-4 md:gap-8">
-          <div className="flex flex-col items-center gap-2 md:gap-4">
+        <div className="flex flex-col items-center gap-2 md:gap-4">
+          <div className="flex flex-col items-center gap-1 md:gap-2">
             <motion.h2 
               className="text-white text-3xl md:text-5xl lg:text-6xl font-black tracking-[0.1em] md:tracking-[0.2em] uppercase text-center flex flex-wrap justify-center items-center gap-x-[0.2em] md:gap-x-[0.3em]"
             >
@@ -209,16 +242,16 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-6 md:gap-12">
+        <div className="flex flex-col items-center gap-4 md:gap-8">
           <ScratchLogo 
             logoSrc={lampWithGenie} 
             onComplete={onEnter} 
-            size={200}
+            size={180}
             threshold={15}
           />
           <div className="text-center px-4">
             <p className="text-white/60 text-[10px] md:text-sm font-display font-medium uppercase tracking-[0.1em] md:tracking-[0.3em] animate-pulse">
-              Click on the Lamp to Awaken the Genie
+              Tap or click the Lamp to Awaken the Genie
             </p>
           </div>
         </div>
@@ -226,14 +259,43 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
         <p className="max-w-[280px] text-center text-white/40 text-xs font-sans leading-relaxed">
           Unleash the power of high-performance AI designed for elite growth.
         </p>
-        <motion.p
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.2, duration: 0.6 }}
-          className="rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-center text-xs font-semibold tracking-wide text-white/80"
+        <div
+          role="status"
+          aria-live={counterComplete ? 'polite' : 'off'}
+          aria-atomic="true"
+          className="flex min-h-[5.5rem] flex-col items-center justify-center text-center"
         >
-          <span className="font-black text-primary">1,000+</span> community members
-        </motion.p>
+          <motion.span
+            key={counterComplete ? 'final-count' : `count-${counterValue}`}
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: counterComplete ? 0.45 : 0.08, ease: 'easeOut' }}
+            className="hype-text text-5xl font-black leading-none sm:text-6xl md:text-7xl"
+          >
+            {counterComplete ? '1,000+' : counterValue.toLocaleString('en-US')}
+          </motion.span>
+          <div className="mt-1 flex flex-wrap justify-center gap-x-2">
+            {['community', 'members'].map((word, wordIndex) => (
+              <motion.span
+                key={word}
+                initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
+                animate={{
+                  opacity: counterComplete ? 1 : 0,
+                  y: counterComplete ? 0 : 12,
+                  filter: counterComplete ? 'blur(0px)' : 'blur(8px)',
+                }}
+                transition={{
+                  delay: counterComplete ? 0.15 + wordIndex * 0.2 : 0,
+                  duration: 0.5,
+                  ease: 'easeOut',
+                }}
+                className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl md:text-3xl"
+              >
+                {word}
+              </motion.span>
+            ))}
+          </div>
+        </div>
       </motion.div>
       <button
         type="button"
