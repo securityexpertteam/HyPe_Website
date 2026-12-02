@@ -1,0 +1,31 @@
+# HyPe Genie AI
+
+> HyPe Genie AI is a personal and business AI companion with tools for health and wellness, finance, social connection, personal growth, and business operations.
+
+## Personal mode
+
+- Health and wellness: track health metrics and get personalized wellness routine suggestions.
+- Finance: use budgeting and income-planning tools with expense forecasts.
+- Social connection: manage social commitments, reminders, and community engagement.
+- Personal growth: build habits and work toward personal goals.
+
+## Business mode
+
+- Track orders and inventory.
+- Review customer and business performance insights.
+- Use customer-service automation and business financial tools.
+
+## Access
+
+The website provides app download information and an early-access waitlist. The Google Play Store listing is being prepared.
+
+## Important information
+
+AI-generated health, finance, career, and business suggestions may be inaccurate or incomplete. They are informational and should not replace advice from qualified professionals. HyPe Genie AI is not an emergency service.
+
+## Website sections
+
+- [Home](/)
+- [Features](/#features)
+- [Personal and business modes](/#ecosystem)
+- [Download information](/#security)

@@ -45,22 +45,12 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
     >
       <div className="relative w-full h-full overflow-hidden">
         <video
-          aria-hidden="true"
-          muted
-          playsInline
-          autoPlay
-          className="absolute inset-0 h-full w-full scale-105 object-cover opacity-40 blur-2xl"
-        >
-          <source src={videoSrc} type="video/mp4" />
-        </video>
-        <div aria-hidden="true" className="absolute inset-0 bg-black/30" />
-        <video
           ref={videoRef}
           playsInline
           autoPlay
           onLoadedData={() => setIsVideoLoaded(true)}
           onEnded={handleEnded}
-          className={`absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] object-contain object-center transition-opacity duration-300 sm:inset-4 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)] ${
+          className={`absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] object-fill transition-opacity duration-300 sm:inset-4 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)] ${
             isVideoLoaded && !isEnded ? 'opacity-100' : 'opacity-0'
           }`}
         >

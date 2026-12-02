@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import ScratchLogo from './ScratchLogo';
 import lampWithGenie from '../assets/lamp-with-genie-photoroom.png';
+
+const wordRevealDelays = [0.6, 1.1, 1.6, 2.3, 2.8, 3.3];
 
 interface LandingEntranceProps {
   onEnter: () => void;
@@ -9,6 +11,87 @@ interface LandingEntranceProps {
 }
 
 const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) => {
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioReadyRef = useRef(false);
+  const playedWordsRef = useRef(new Set<number>());
+
+  const playWordSound = useCallback((wordIndex: number) => {
+    if (playedWordsRef.current.has(wordIndex)) return;
+    const audioContext = audioContextRef.current;
+    if (!audioReadyRef.current || !audioContext || audioContext.state !== 'running') return;
+
+    playedWordsRef.current.add(wordIndex);
+
+    const now = audioContext.currentTime;
+    const chordProgression = [
+      [196, 246.94, 293.66, 392],
+      [146.83, 220, 293.66, 369.99],
+      [164.81, 246.94, 329.63, 392],
+      [130.81, 196, 261.63, 329.63],
+      [196, 246.94, 293.66, 392],
+      [146.83, 220, 293.66, 369.99],
+    ];
+
+    chordProgression[wordIndex].forEach((frequency) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 1.21);
+
+      const overtone = audioContext.createOscillator();
+      const overtoneGain = audioContext.createGain();
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(frequency * 2, now);
+      overtoneGain.gain.setValueAtTime(0.0001, now);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.008, now + 0.03);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(audioContext.destination);
+      overtone.start(now);
+      overtone.stop(now + 0.66);
+    });
+  }, []);
+
+  useEffect(() => {
+    const AudioContextConstructor = window.AudioContext;
+    const resumeRequestedAt = performance.now();
+    if (AudioContextConstructor) {
+      const audioContext = new AudioContextConstructor();
+      audioContextRef.current = audioContext;
+      audioReadyRef.current = audioContext.state === 'running';
+      if (!audioReadyRef.current) {
+        void audioContext.resume().then(() => {
+          if (audioContext.state === 'running' && performance.now() - resumeRequestedAt <= 500) {
+            audioReadyRef.current = true;
+          }
+        }).catch((error: unknown) => {
+          console.error('Could not start landing music:', error);
+        });
+      }
+    }
+
+    const timers = wordRevealDelays.map((delay, wordIndex) =>
+      window.setTimeout(() => playWordSound(wordIndex), delay * 1000)
+    );
+
+    return () => {
+      timers.forEach(window.clearTimeout);
+      audioReadyRef.current = false;
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        void audioContextRef.current.close().catch((error: unknown) => {
+          console.error('Could not close landing music audio context:', error);
+        });
+      }
+    };
+  }, [playWordSound]);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -55,7 +138,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
                       }}
                       transition={{ 
                         duration: 1, 
-                        delay: 0.6 + (wordIndex * 0.3) + (charIndex * 0.05), 
+                        delay: wordRevealDelays[wordIndex] + (charIndex * 0.05),
                         ease: "easeOut" 
                       }}
                       className="inline-block transform-gpu py-2"
@@ -92,7 +175,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
                       }}
                       transition={{ 
                         duration: 1.2, 
-                        delay: 1.8 + (wordIndex * 0.4) + (charIndex * 0.08), 
+                        delay: wordRevealDelays[wordIndex + 3] + (charIndex * 0.08),
                         ease: [0.16, 1, 0.3, 1] 
                       }}
                       className="hype-text inline-block transform-gpu py-2 drop-shadow-[0_0_20px_rgba(0,255,170,0.5)]"
