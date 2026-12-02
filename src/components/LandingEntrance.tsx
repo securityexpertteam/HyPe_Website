@@ -59,23 +59,36 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
     });
   }, []);
 
+  const resumeAudio = useCallback(() => {
+    const audioContext = audioContextRef.current;
+    if (!audioContext || audioContext.state === 'closed') return;
+    if (audioContext.state === 'running') {
+      audioReadyRef.current = true;
+      return;
+    }
+
+    void audioContext.resume().then(() => {
+      if (audioContextRef.current === audioContext && audioContext.state === 'running') {
+        audioReadyRef.current = true;
+      }
+    }).catch((error: unknown) => {
+      console.error('Could not resume landing music:', error);
+    });
+  }, []);
+
   useEffect(() => {
-    let isActive = true;
     let audioContext: AudioContext | null = null;
+    const handleAudioUnlock = () => resumeAudio();
+    window.addEventListener('pointerdown', handleAudioUnlock, true);
+    window.addEventListener('keydown', handleAudioUnlock, true);
+
     const AudioContextConstructor = window.AudioContext;
-    const resumeRequestedAt = performance.now();
     if (AudioContextConstructor) {
       audioContext = new AudioContextConstructor();
       audioContextRef.current = audioContext;
       audioReadyRef.current = audioContext.state === 'running';
       if (!audioReadyRef.current) {
-        void audioContext.resume().then(() => {
-          if (isActive && audioContext?.state === 'running' && performance.now() - resumeRequestedAt <= 500) {
-            audioReadyRef.current = true;
-          }
-        }).catch((error: unknown) => {
-          console.error('Could not start landing music:', error);
-        });
+        resumeAudio();
       }
     }
 
@@ -84,9 +97,10 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
     );
 
     return () => {
+      window.removeEventListener('pointerdown', handleAudioUnlock, true);
+      window.removeEventListener('keydown', handleAudioUnlock, true);
       timers.forEach(window.clearTimeout);
       audioReadyRef.current = false;
-      isActive = false;
       if (audioContext && audioContextRef.current === audioContext) {
         audioContextRef.current = null;
       }
@@ -96,7 +110,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
         });
       }
     };
-  }, [playWordSound]);
+  }, [playWordSound, resumeAudio]);
 
   return (
     <motion.div
