@@ -11,7 +11,7 @@
 
 Connect this repository to Netlify with the default build settings from [netlify.toml](netlify.toml): `npm run build`, publish directory `dist`, and functions directory `netlify/functions`.
 
-In Netlify site settings, add `MONGODB_URI`, optionally `MONGODB_DB_NAME=HyPe`, and `VITE_APP_DOWNLOAD_URL` under environment variables, then deploy. `VITE_APP_DOWNLOAD_URL` can be a direct APK URL or a Google Drive share URL. Do not put MongoDB credentials in `VITE_` variables or committed files.
+In Netlify site settings, add `MONGODB_URI` and optionally `MONGODB_DB_NAME=HyPe` under environment variables, then deploy. Do not put MongoDB credentials in `VITE_` variables or committed files.
 
 The CLI equivalent is `npm run deploy:netlify` after `netlify login` and linking the site. Do not upload only the `dist` folder manually; that omits the waitlist Function.
 

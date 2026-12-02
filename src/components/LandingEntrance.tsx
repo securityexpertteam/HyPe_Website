@@ -226,6 +226,14 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
         <p className="max-w-[280px] text-center text-white/40 text-xs font-sans leading-relaxed">
           Unleash the power of high-performance AI designed for elite growth.
         </p>
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.2, duration: 0.6 }}
+          className="rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-center text-xs font-semibold tracking-wide text-white/80"
+        >
+          <span className="font-black text-primary">1,000+</span> community members
+        </motion.p>
       </motion.div>
       <button
         type="button"
