@@ -88,6 +88,7 @@ export default function Navbar() {
           <a href="#home" className="hover:text-primary transition-colors hover:scale-105">Home</a>
           <a href="#features" className="hover:text-primary transition-colors hover:scale-105">Features</a>
           <a href="#ecosystem" className="hover:text-primary transition-colors hover:scale-105">Ecosystem</a>
+          <a href="#faq" className="hover:text-primary transition-colors hover:scale-105">FAQ</a>
           <a href="#security" className="hover:text-primary transition-colors hover:scale-105">Security</a>
         </div>
 
@@ -117,6 +118,7 @@ export default function Navbar() {
               <a href="#home" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Home</a>
               <a href="#features" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Features</a>
               <a href="#ecosystem" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Ecosystem</a>
+              <a href="#faq" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">FAQ</a>
               <a href="#security" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Security</a>
               <div className="grid w-full gap-3 pt-4">
                 {user ? <>{isAdmin ? <a href="/admin/users" onClick={() => setIsOpen(false)} className="btn-primary flex items-center justify-center gap-2 py-4 text-sm"><ShieldCheck className="h-4 w-4" />Admin users</a> : premiumActive ? <span className="btn-outline py-4 text-center text-sm text-emerald-200">Premium active</span> : <button type="button" onClick={() => { setPremiumOpen(true); setIsOpen(false); }} className="btn-primary py-4 text-sm">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign out</button></> : <><button type="button" onClick={() => { setAuthMode("signin"); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign in</button><button type="button" onClick={() => { setAuthMode("signup"); setIsOpen(false); }} className="btn-primary py-4 text-sm">Sign up</button><WaitlistModal className="btn-outline py-4 text-sm" onOpen={() => setIsOpen(false)}>Join Waitlist</WaitlistModal></>}

@@ -9,6 +9,7 @@ import Hero from "./components/Hero";
 import Features from "./components/Features";
 import SwitchSection from "./components/SwitchSection";
 import DownloadCTA from "./components/DownloadCTA";
+import FAQSection from "./components/FAQSection";
 import Footer from "./components/Footer";
 import VideoSplash from "./components/VideoSplash";
 import LandingEntrance from "./components/LandingEntrance";
@@ -59,6 +60,7 @@ export default function App() {
           <Features />
           <SwitchSection />
           <DownloadCTA />
+          <FAQSection />
           <Footer />
         </div>
 

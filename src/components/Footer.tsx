@@ -61,10 +61,11 @@ export default function Footer() {
           <div>
             <h4 className="font-bold mb-6">Product</h4>
             <ul className="space-y-4 text-white/40 text-sm">
-              <li><a href="#" className="hover:text-primary transition-colors">Personal Mode</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Business Suite</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Health Engine</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Security</a></li>
+              <li><a href="#ecosystem" className="hover:text-primary transition-colors">Personal Mode</a></li>
+              <li><a href="#ecosystem" className="hover:text-primary transition-colors">Business Suite</a></li>
+              <li><a href="#features" className="hover:text-primary transition-colors">Health &amp; Wellness</a></li>
+              <li><a href="#security" className="hover:text-primary transition-colors">Download</a></li>
+              <li><a href="#faq" className="hover:text-primary transition-colors">FAQs</a></li>
             </ul>
           </div>
 

@@ -1,4 +1,5 @@
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
 import genieLogo from "../assets/Genie Logo.png";
 
 type LegalPageKey = "privacy-policy" | "terms-of-service" | "data-deletion" | "support" | "contact";
@@ -287,6 +288,16 @@ const legalPages: Record<LegalPageKey, { title: string; updated: string; intro: 
   },
 };
 
+const legalPageDescriptions: Record<LegalPageKey, string> = {
+  "privacy-policy": "Learn how HyPe Genie AI collects, uses, protects, and retains personal information across its app, website, and support services.",
+  "terms-of-service": "Read the terms for using HyPe Genie AI, including account responsibilities and important health, finance, business, and safety notices.",
+  "data-deletion": "Find out how to request deletion of your HyPe Genie AI account and personal information through the app or support.",
+  support: "Get help with HyPe Genie AI account access, privacy requests, payments, business tools, and technical issues.",
+  contact: "Contact HyPe Genie AI for product support, account help, privacy requests, or business and partnership inquiries.",
+};
+
+const publicSiteUrl = "https://www.hypegenieai.com";
+
 export function getLegalPageKey(pathname: string): LegalPageKey | null {
   const key = pathname.replace(/^\/+|\/+$/g, "") as LegalPageKey;
   return key in legalPages ? key : null;
@@ -294,6 +305,56 @@ export function getLegalPageKey(pathname: string): LegalPageKey | null {
 
 export default function LegalPage({ pageKey }: { pageKey: LegalPageKey }) {
   const page = legalPages[pageKey];
+  const description = legalPageDescriptions[pageKey];
+
+  useEffect(() => {
+    const title = `${page.title} | HyPe Genie AI`;
+    const canonicalUrl = `${publicSiteUrl}/${pageKey}`;
+    document.title = title;
+
+    const descriptionTag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (descriptionTag) descriptionTag.content = description;
+
+    const canonicalTag = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonicalTag) canonicalTag.href = canonicalUrl;
+
+    const metaValues: Record<string, string> = {
+      "og:title": title,
+      "og:description": description,
+      "og:url": canonicalUrl,
+      "twitter:title": title,
+      "twitter:description": description,
+    };
+    Object.entries(metaValues).forEach(([property, content]) => {
+      const metaTag = document.querySelector<HTMLMetaElement>(`meta[property="${property}"], meta[name="${property}"]`);
+      if (metaTag) metaTag.content = content;
+    });
+
+    const structuredData = document.getElementById("site-structured-data");
+    if (structuredData) {
+      structuredData.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": `${publicSiteUrl}/#organization`,
+            name: "HyPe Genie AI",
+            url: `${publicSiteUrl}/`,
+          },
+          {
+            "@type": "WebPage",
+            "@id": `${canonicalUrl}#webpage`,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { "@id": `${publicSiteUrl}/#website` },
+            about: { "@id": `${publicSiteUrl}/#organization` },
+            inLanguage: "en",
+          },
+        ],
+      });
+    }
+  }, [description, page.title, pageKey]);
 
   return (
     <main className="min-h-screen bg-background text-white">

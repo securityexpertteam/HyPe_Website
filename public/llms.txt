@@ -1,31 +1,53 @@
 # HyPe Genie AI
 
-> HyPe Genie AI is a personal and business AI companion with tools for health and wellness, finance, social connection, personal growth, and business operations.
+> HyPe Genie AI is a personal and business AI companion with tools for health and wellness, finances, social connection, personal growth, and business operations.
+
+## Official website
+
+- https://www.hypegenieai.com/
+- Public support: support@hypegenieai.com
 
 ## Personal mode
 
-- Health and wellness: track health metrics and get personalized wellness routine suggestions.
-- Finance: use budgeting and income-planning tools with expense forecasts.
-- Social connection: manage social commitments, reminders, and community engagement.
-- Personal growth: build habits and work toward personal goals.
+Personal mode includes tools for health metric tracking and wellness routines, budgeting and income planning, social commitments and reminders, and personal growth and habit formation.
 
 ## Business mode
 
-- Track orders and inventory.
-- Review customer and business performance insights.
-- Use customer-service automation and business financial tools.
+Business mode includes order and inventory tracking, business performance insights, customer analysis, customer-service automation, and financial scaling tools.
 
-## Access
+## Common questions
 
-The website provides app download information and an early-access waitlist. The Google Play Store listing is being prepared.
+### What is HyPe Genie AI?
 
-## Important information
+It is a personal and business AI companion that brings together tools for wellness, finances, social connection, personal growth, and business operations.
 
-AI-generated health, finance, career, and business suggestions may be inaccurate or incomplete. They are informational and should not replace advice from qualified professionals. HyPe Genie AI is not an emergency service.
+### Is the app available?
 
-## Website sections
+A direct app download is currently available. The Google Play Store listing is being prepared. The website's Download App link has the current access method.
 
-- [Home](/)
-- [Features](/#features)
-- [Personal and business modes](/#ecosystem)
-- [Download information](/#security)
+### Does it provide medical advice or emergency care?
+
+No. HyPe Genie AI is not a medical device and does not provide medical diagnosis, treatment, or emergency medical services. AI suggestions are informational, may be inaccurate, and should be reviewed with qualified professionals.
+
+### How can someone request early access?
+
+Use the Join Waitlist form on the website to register interest in an upcoming access window.
+
+## Public website pages
+
+- [Home](https://www.hypegenieai.com/)
+- [Features](https://www.hypegenieai.com/#features)
+- [Personal and business modes](https://www.hypegenieai.com/#ecosystem)
+- [Download information](https://www.hypegenieai.com/#security)
+- [Frequently asked questions](https://www.hypegenieai.com/#faq)
+- [Privacy policy](https://www.hypegenieai.com/privacy-policy)
+- [Terms of service](https://www.hypegenieai.com/terms-of-service)
+- [Data deletion](https://www.hypegenieai.com/data-deletion)
+- [Support](https://www.hypegenieai.com/support)
+- [Contact](https://www.hypegenieai.com/contact)
+
+## Official social accounts
+
+- [X](https://x.com/HyPeGenieAI)
+- [Instagram](https://www.instagram.com/hypegenieai/)
+- [YouTube](https://www.youtube.com/@hypegenieai)
