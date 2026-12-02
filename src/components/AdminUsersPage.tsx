@@ -529,17 +529,17 @@ export default function AdminUsersPage() {
         )}
 
         <section className="mb-6 grid gap-4 md:grid-cols-3">
-          <div className="glass-card rounded-2xl p-5">
+          <div className="glass-card rounded-2xl p-5 text-center">
             <p className="text-xs font-bold uppercase tracking-widest text-white/50">Accounts loaded</p>
             <p className="mt-2 font-display text-3xl font-bold">{loading ? "—" : total.toLocaleString()}</p>
           </div>
-          <div className="glass-card rounded-2xl p-5">
+          <div className="glass-card rounded-2xl p-5 text-center">
             <p className="text-xs font-bold uppercase tracking-widest text-white/50">Matching users</p>
             <p className="mt-2 font-display text-3xl font-bold">{loading ? "—" : total.toLocaleString()}</p>
           </div>
-          <div className="glass-card rounded-2xl p-5">
+          <div className="glass-card rounded-2xl p-5 text-center">
             <p className="text-xs font-bold uppercase tracking-widest text-white/50">Directory access</p>
-            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-300"><ShieldCheck className="h-4 w-4" />API-protected admin route</p>
+            <p className="mt-2 flex items-center justify-center gap-2 text-sm font-semibold text-emerald-300"><ShieldCheck className="h-4 w-4" />API-protected admin route</p>
           </div>
         </section>
 
