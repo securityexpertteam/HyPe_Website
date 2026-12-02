@@ -264,19 +264,55 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
             role="status"
             aria-live={counterComplete ? 'polite' : 'off'}
             aria-atomic="true"
+            aria-label={counterComplete ? '1,000+ members HyPed their Life..' : undefined}
             className="flex min-h-[5rem] flex-col items-center justify-center"
           >
-            <motion.span
-              key={counterComplete ? 'final-count' : `count-${counterValue}`}
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: counterComplete ? 0.45 : 0.08, ease: 'easeOut' }}
-              className="hype-text text-5xl font-black leading-none sm:text-6xl md:text-7xl"
-            >
-              {counterComplete ? '1,000+' : counterValue.toLocaleString('en-US')}
-            </motion.span>
+            <div className="flex flex-wrap items-baseline justify-center gap-x-3">
+              <motion.span
+                key={counterComplete ? 'final-count' : `count-${counterValue}`}
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: counterComplete ? 0.45 : 0.08, ease: 'easeOut' }}
+                className="hype-text text-5xl font-black leading-none sm:text-6xl md:text-7xl"
+              >
+                {counterComplete ? '1,000+' : counterValue.toLocaleString('en-US')}
+              </motion.span>
+              <motion.span
+                initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
+                animate={{
+                  opacity: counterComplete ? 1 : 0,
+                  y: counterComplete ? 0 : 12,
+                  filter: counterComplete ? 'blur(0px)' : 'blur(8px)',
+                }}
+                transition={{
+                  delay: counterComplete ? 0.15 : 0,
+                  duration: 0.5,
+                  ease: 'easeOut',
+                }}
+                className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl"
+              >
+                members
+              </motion.span>
+            </div>
             <div className="mt-1 flex flex-wrap justify-center gap-x-2">
-              {['members', 'HyPed', 'their', 'Life..'].map((word, wordIndex) => (
+              <motion.span
+                initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
+                animate={{
+                  opacity: counterComplete ? 1 : 0,
+                  y: counterComplete ? 0 : 12,
+                  filter: counterComplete ? 'blur(0px)' : 'blur(8px)',
+                }}
+                transition={{
+                  delay: counterComplete ? 0.3 : 0,
+                  duration: 0.5,
+                  ease: 'easeOut',
+                }}
+                className="font-display text-xl font-bold tracking-tight sm:text-2xl md:text-3xl"
+              >
+                <span className="hype-text">HyPe</span>
+                <span className="text-white">d</span>
+              </motion.span>
+              {['their', 'Life..'].map((word, wordIndex) => (
                 <motion.span
                   key={word}
                   initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
@@ -286,7 +322,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
                     filter: counterComplete ? 'blur(0px)' : 'blur(8px)',
                   }}
                   transition={{
-                    delay: counterComplete ? 0.15 + wordIndex * 0.2 : 0,
+                    delay: counterComplete ? 0.5 + wordIndex * 0.2 : 0,
                     duration: 0.5,
                     ease: 'easeOut',
                   }}
