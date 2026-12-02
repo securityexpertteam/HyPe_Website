@@ -313,7 +313,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
                 <span className="genie-text">Pe</span>
                 <span className="text-white">d</span>
               </motion.span>
-              {['their', 'Life..'].map((word, wordIndex) => (
+              {['their', 'Lives..'].map((word, wordIndex) => (
                 <motion.span
                   key={word}
                   initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
@@ -327,7 +327,11 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
                     duration: 0.5,
                     ease: 'easeOut',
                   }}
-                  className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl md:text-3xl"
+                  className={`font-display text-xl font-bold tracking-tight sm:text-2xl md:text-3xl ${
+                    word === 'Lives..'
+                      ? 'bg-gradient-to-r from-primary via-white to-secondary bg-clip-text text-transparent'
+                      : 'text-white'
+                  }`}
                 >
                   {word}
                 </motion.span>
