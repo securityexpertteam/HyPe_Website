@@ -60,15 +60,17 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
   }, []);
 
   useEffect(() => {
+    let isActive = true;
+    let audioContext: AudioContext | null = null;
     const AudioContextConstructor = window.AudioContext;
     const resumeRequestedAt = performance.now();
     if (AudioContextConstructor) {
-      const audioContext = new AudioContextConstructor();
+      audioContext = new AudioContextConstructor();
       audioContextRef.current = audioContext;
       audioReadyRef.current = audioContext.state === 'running';
       if (!audioReadyRef.current) {
         void audioContext.resume().then(() => {
-          if (audioContext.state === 'running' && performance.now() - resumeRequestedAt <= 500) {
+          if (isActive && audioContext?.state === 'running' && performance.now() - resumeRequestedAt <= 500) {
             audioReadyRef.current = true;
           }
         }).catch((error: unknown) => {
@@ -84,8 +86,12 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
     return () => {
       timers.forEach(window.clearTimeout);
       audioReadyRef.current = false;
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        void audioContextRef.current.close().catch((error: unknown) => {
+      isActive = false;
+      if (audioContext && audioContextRef.current === audioContext) {
+        audioContextRef.current = null;
+      }
+      if (audioContext && audioContext.state !== 'closed') {
+        void audioContext.close().catch((error: unknown) => {
           console.error('Could not close landing music audio context:', error);
         });
       }
