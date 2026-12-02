@@ -9,26 +9,12 @@ interface VideoSplashProps {
 const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
   const [showSkip, setShowSkip] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const handleEnded = () => {
     setIsEnded(true);
     onComplete();
-  };
-
-  const enableAudio = () => {
-    const video = videoRef.current;
-    if (!video || isEnded) return;
-    setIsMuted(false);
-    video.muted = false;
-    video.volume = 1;
-    if (video.paused) {
-      video.play().catch(err => {
-        console.error("Video play failed on interaction:", err);
-      });
-    }
   };
 
   useEffect(() => {
@@ -59,13 +45,22 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
     >
       <div className="relative w-full h-full overflow-hidden">
         <video
+          aria-hidden="true"
+          muted
+          playsInline
+          autoPlay
+          className="absolute inset-0 h-full w-full scale-105 object-cover opacity-40 blur-2xl"
+        >
+          <source src={videoSrc} type="video/mp4" />
+        </video>
+        <div aria-hidden="true" className="absolute inset-0 bg-black/30" />
+        <video
           ref={videoRef}
           playsInline
-          muted={isMuted}
           autoPlay
           onLoadedData={() => setIsVideoLoaded(true)}
           onEnded={handleEnded}
-          className={`absolute left-0 top-1/2 w-full h-auto max-h-full object-contain object-center -translate-y-1/2 transition-opacity duration-300 ${
+          className={`absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] object-contain object-center transition-opacity duration-300 sm:inset-4 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)] ${
             isVideoLoaded && !isEnded ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -73,16 +68,6 @@ const VideoSplash: React.FC<VideoSplashProps> = ({ onComplete, videoSrc }) => {
           Your browser does not support the video tag.
         </video>
       </div>
-
-      {isVideoLoaded && isMuted && !isEnded && (
-        <button
-          type="button"
-          onClick={enableAudio}
-          className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-[110] rounded-full border border-white/20 bg-black/50 px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white backdrop-blur-md transition hover:bg-white/15 sm:right-10 sm:top-10"
-        >
-          Enable sound
-        </button>
-      )}
 
       {/* Keep the main site reachable if mobile playback is blocked. */}
       <AnimatePresence>
