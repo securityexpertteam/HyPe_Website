@@ -309,7 +309,8 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
                 }}
                 className="font-display text-xl font-bold tracking-tight sm:text-2xl md:text-3xl"
               >
-                <span className="hype-text">HyPe</span>
+                <span className="hype-text">Hy</span>
+                <span className="genie-text">Pe</span>
                 <span className="text-white">d</span>
               </motion.span>
               {['their', 'Life..'].map((word, wordIndex) => (
