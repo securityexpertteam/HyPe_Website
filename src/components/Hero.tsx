@@ -217,8 +217,8 @@ export default function Hero() {
           className="flex gap-12 items-center pointer-events-auto"
         >
           <div className="text-right">
-            <div className="text-[10px] uppercase tracking-widest text-white/40">Launch Status</div>
-            <div className="text-2xl font-display font-light text-primary">Coming Soon</div>
+            <div className="text-[10px] uppercase tracking-widest text-white/40">App Access</div>
+            <div className="text-2xl font-display font-light text-primary">Available Now</div>
           </div>
           <div className="w-px h-10 bg-white/10 hidden sm:block"></div>
           <div className="text-right hidden sm:block">

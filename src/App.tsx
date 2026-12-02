@@ -10,6 +10,7 @@ import Features from "./components/Features";
 import SwitchSection from "./components/SwitchSection";
 import DownloadCTA from "./components/DownloadCTA";
 import FAQSection from "./components/FAQSection";
+import CommunityProof from "./components/CommunityProof";
 import Footer from "./components/Footer";
 import VideoSplash from "./components/VideoSplash";
 import LandingEntrance from "./components/LandingEntrance";
@@ -62,6 +63,7 @@ export default function App() {
         <div className={appState === "main" ? "block" : "hidden"}>
           <Navbar />
           <Hero />
+          <CommunityProof />
           <Features />
           <SwitchSection />
           <DownloadCTA />

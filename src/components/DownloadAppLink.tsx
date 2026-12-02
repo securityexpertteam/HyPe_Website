@@ -66,7 +66,7 @@ export default function DownloadAppLink({
                 Download HyPe Genie AI
               </h3>
               <p className="mb-6 text-sm leading-relaxed text-white/60 md:text-base">
-                Get early access to HyPe Genie AI while our Play Store listing is being prepared. The app download is hosted securely through Google Drive.
+                Download the HyPe Genie AI APK from Google Drive. Google Drive may not scan APK files for viruses, so only install it if you have verified that it is the official build.
               </p>
 
               <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -89,17 +89,10 @@ export default function DownloadAppLink({
               </div>
 
               <div className="mb-6 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left text-sm text-white/70">
-                <p>1. Open the Play Store app.</p>
-                <p>2. Tap your profile picture at the top right.</p>
-                <p>3. Tap Play Protect.</p>
-                <p>4. Tap the settings gear at the top right.</p>
-                <p>5. Temporarily pause Play Protect scanning if your phone blocks early-access app installs.</p>
-                <p>6. Come back here and tap Continue to Download.</p>
-                <p>7. Choose your Google Drive account if Google asks.</p>
-                <p>8. Download the HyPe Genie AI app file from Drive.</p>
-                <p>9. Open the downloaded file from Downloads or your file manager.</p>
-                <p>10. If Android asks, allow installs from your browser or file manager.</p>
-                <p>11. Install HyPe Genie AI, then turn Play Protect scanning back on.</p>
+                <p>1. Tap Continue to Download and download the APK from Google Drive.</p>
+                <p>2. Before installing, verify that the APK is the official HyPe Genie AI build.</p>
+                <p>3. Keep Google Play Protect enabled. Do not install the file if Play Protect warns you or you cannot verify its source.</p>
+                <p>4. If Android requests permission to install from your browser or file manager, review the request and proceed only if you trust the APK.</p>
               </div>
 
               <p className="mb-6 text-xs leading-relaxed text-white/40">

@@ -1,6 +1,6 @@
 const appDownloadShareUrl =
   import.meta.env.VITE_APP_DOWNLOAD_URL ??
-  "https://drive.google.com/file/d/1S4VPyB6Xj62FxAXDiAxoiFkRrYGQppi1/view?usp=sharing";
+  "https://drive.google.com/file/d/1l9fbD7dy6kBIyppcWTjjSdISQAP0jYNA/view?usp=sharing";
 
 const googleDriveFileId = appDownloadShareUrl.match(/\/d\/([^/]+)/)?.[1];
 
