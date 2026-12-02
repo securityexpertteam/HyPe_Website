@@ -163,7 +163,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.5, duration: 0.8 }}
-        className="relative z-10 flex flex-col items-center gap-4 md:gap-8"
+        className="relative z-10 flex h-full w-full flex-col items-center justify-between px-4 pt-5 pb-20 sm:pt-8"
       >
         <div className="flex flex-col items-center gap-2 md:gap-4">
           <div className="flex flex-col items-center gap-1 md:gap-2">
@@ -242,11 +242,11 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-4 md:gap-8">
+        <div className="flex flex-col items-center gap-2 md:gap-4">
           <ScratchLogo 
             logoSrc={lampWithGenie} 
             onComplete={onEnter} 
-            size={180}
+            size={170}
             threshold={15}
           />
           <div className="text-center px-4">
@@ -256,44 +256,46 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
           </div>
         </div>
 
-        <p className="max-w-[280px] text-center text-white/40 text-xs font-sans leading-relaxed">
-          Unleash the power of high-performance AI designed for elite growth.
-        </p>
-        <div
-          role="status"
-          aria-live={counterComplete ? 'polite' : 'off'}
-          aria-atomic="true"
-          className="flex min-h-[5.5rem] flex-col items-center justify-center text-center"
-        >
-          <motion.span
-            key={counterComplete ? 'final-count' : `count-${counterValue}`}
-            initial={{ opacity: 0, y: 10, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: counterComplete ? 0.45 : 0.08, ease: 'easeOut' }}
-            className="hype-text text-5xl font-black leading-none sm:text-6xl md:text-7xl"
+        <div className="flex flex-col items-center gap-2 text-center">
+          <p className="max-w-[280px] text-white/40 text-xs font-sans leading-relaxed">
+            Unleash the power of high-performance AI designed for elite growth.
+          </p>
+          <div
+            role="status"
+            aria-live={counterComplete ? 'polite' : 'off'}
+            aria-atomic="true"
+            className="flex min-h-[5rem] flex-col items-center justify-center"
           >
-            {counterComplete ? '1,000+' : counterValue.toLocaleString('en-US')}
-          </motion.span>
-          <div className="mt-1 flex flex-wrap justify-center gap-x-2">
-            {['community', 'members'].map((word, wordIndex) => (
-              <motion.span
-                key={word}
-                initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
-                animate={{
-                  opacity: counterComplete ? 1 : 0,
-                  y: counterComplete ? 0 : 12,
-                  filter: counterComplete ? 'blur(0px)' : 'blur(8px)',
-                }}
-                transition={{
-                  delay: counterComplete ? 0.15 + wordIndex * 0.2 : 0,
-                  duration: 0.5,
-                  ease: 'easeOut',
-                }}
-                className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl md:text-3xl"
-              >
-                {word}
-              </motion.span>
-            ))}
+            <motion.span
+              key={counterComplete ? 'final-count' : `count-${counterValue}`}
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: counterComplete ? 0.45 : 0.08, ease: 'easeOut' }}
+              className="hype-text text-5xl font-black leading-none sm:text-6xl md:text-7xl"
+            >
+              {counterComplete ? '1,000+' : counterValue.toLocaleString('en-US')}
+            </motion.span>
+            <div className="mt-1 flex flex-wrap justify-center gap-x-2">
+              {['community', 'members'].map((word, wordIndex) => (
+                <motion.span
+                  key={word}
+                  initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
+                  animate={{
+                    opacity: counterComplete ? 1 : 0,
+                    y: counterComplete ? 0 : 12,
+                    filter: counterComplete ? 'blur(0px)' : 'blur(8px)',
+                  }}
+                  transition={{
+                    delay: counterComplete ? 0.15 + wordIndex * 0.2 : 0,
+                    duration: 0.5,
+                    ease: 'easeOut',
+                  }}
+                  className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl md:text-3xl"
+                >
+                  {word}
+                </motion.span>
+              ))}
+            </div>
           </div>
         </div>
       </motion.div>
