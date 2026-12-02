@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Features from "./components/Features";
@@ -14,9 +14,10 @@ import Footer from "./components/Footer";
 import VideoSplash from "./components/VideoSplash";
 import LandingEntrance from "./components/LandingEntrance";
 import LegalPage, { getLegalPageKey } from "./components/LegalPages";
-import AdminUsersPage from "./components/AdminUsersPage";
 import { AnimatePresence, motion } from "motion/react";
 import introVideo from "./assets/v2_watermarked-5050015b-c444-4c01-9d80-a6d7a309a761_processed.mp4";
+
+const AdminUsersPage = lazy(() => import("./components/AdminUsersPage"));
 
 type AppState = "entrance" | "video" | "main";
 
@@ -25,7 +26,11 @@ export default function App() {
   const legalPageKey = typeof window !== "undefined" ? getLegalPageKey(window.location.pathname) : null;
 
   if (typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "") === "/admin/users") {
-    return <AdminUsersPage />;
+    return (
+      <Suspense fallback={<main className="min-h-screen bg-background p-8 text-center text-white/60">Loading admin users…</main>}>
+        <AdminUsersPage />
+      </Suspense>
+    );
   }
 
   if (legalPageKey) {
