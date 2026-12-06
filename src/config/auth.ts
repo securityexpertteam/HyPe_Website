@@ -118,6 +118,7 @@ export type AdminActionPoliticalInput = {
     title: string;
     description?: string;
     constituency?: string;
+    constituencyType?: "lok_sabha" | "assembly" | "other";
     state?: string;
     city?: string;
     area?: string;
