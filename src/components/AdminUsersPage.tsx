@@ -45,6 +45,17 @@ const isAdminMfaError = (error: unknown) =>
 const displayName = (user: AdminUserRecord) =>
   `${user.firstName || ""} ${user.lastName || ""}`.trim() || "—";
 
+const hasPremiumAccess = (user: AdminUserRecord) => {
+  const status = String(user.subscriptionStatus || "").trim().toLowerCase();
+  if (status === "expired" || status === "past_due" || status === "cancelled") return false;
+  if (status === "active" || status === "trial") {
+    if (!user.subscriptionValidUntil) return true;
+    const validUntil = Date.parse(user.subscriptionValidUntil);
+    return Number.isFinite(validUntil) && validUntil >= Date.now();
+  }
+  return !status && !user.subscriptionValidUntil;
+};
+
 const maskEmail = (email: string) => {
   const [name, domain] = email.split("@");
   return domain ? `${name.slice(0, 1)}***@${domain}` : "the registered email";
@@ -607,7 +618,7 @@ export default function AdminUsersPage() {
                         </button>
                         <button type="button" onClick={() => void beginAdminAction(user, "delete")} disabled={user.role === "system_admin" || actionLoading} title={user.role === "system_admin" ? "System-admin accounts cannot be deleted." : "Preview related records before deletion."} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-red-400/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
                         <button type="button" onClick={() => void beginAdminAction(user, "premium")} disabled={user.role !== "standard_user" || actionLoading} title={user.role !== "standard_user" ? "Premium grants are restricted to standard users." : "Preview premium grant."} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-amber-300/40 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-30"><Crown className="h-4 w-4" /></button>
-                        {user.role === "standard_user" && user.subscriptionStatus === "active" && (
+                        {user.role === "standard_user" && hasPremiumAccess(user) && (
                           <button type="button" onClick={() => void beginAdminAction(user, "revoke")} disabled={actionLoading} title="Revoke premium access." aria-label={`Revoke premium access for ${displayName(user)}`} className="rounded-lg border border-white/10 p-2 text-white/65 hover:border-red-400/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"><Ban className="h-4 w-4" /></button>
                         )}
                       </div>
