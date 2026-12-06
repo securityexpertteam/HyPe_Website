@@ -19,6 +19,8 @@ import { AnimatePresence, motion } from "motion/react";
 import introVideo from "./assets/v2_watermarked-5050015b-c444-4c01-9d80-a6d7a309a761_processed.mp4";
 
 const AdminUsersPage = lazy(() => import("./components/AdminUsersPage"));
+const AdminSurveySetupPage = lazy(() => import("./components/AdminSurveySetupPage"));
+const AdminPoliticalSurveySetupPage = lazy(() => import("./components/AdminPoliticalSurveySetupPage"));
 
 type AppState = "entrance" | "video" | "main";
 
@@ -26,10 +28,28 @@ export default function App() {
   const [appState, setAppState] = useState<AppState>("entrance");
   const legalPageKey = typeof window !== "undefined" ? getLegalPageKey(window.location.pathname) : null;
 
-  if (typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "") === "/admin/users") {
+  const pathname = typeof window !== "undefined" ? window.location.pathname.replace(/\/+$/, "") : "";
+
+  if (pathname === "/admin/users") {
     return (
       <Suspense fallback={<main className="min-h-screen bg-background p-8 text-center text-white/60">Loading admin users…</main>}>
         <AdminUsersPage />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/admin/actions/survey") {
+    return (
+      <Suspense fallback={<main className="min-h-screen bg-background p-8 text-center text-white/60">Loading survey setup…</main>}>
+        <AdminSurveySetupPage />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/admin/actions/political-survey") {
+    return (
+      <Suspense fallback={<main className="min-h-screen bg-background p-8 text-center text-white/60">Loading political survey setup…</main>}>
+        <AdminPoliticalSurveySetupPage />
       </Suspense>
     );
   }

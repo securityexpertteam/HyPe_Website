@@ -80,6 +80,63 @@ export type AdminUserCreateInput = {
   gender?: string;
 };
 
+export type AdminActionEventResponse = {
+  success: boolean;
+  processed: { eventID: string; eventType: string; status: string }[];
+};
+
+export type AdminActionSurveyInput = {
+  eventID: string;
+  eventType: "health" | "wealth" | "all";
+  howManyRecords: number;
+  status?: "pending";
+  isEvent?: boolean;
+  excludeAdminUsers?: true;
+  ageRange?: { min?: number; max?: number };
+  location?: { city?: string; area?: string; state?: string; country?: string };
+  filters?: {
+    gender?: "all" | string | string[];
+    city?: "all" | string | string[];
+    area?: "all" | string | string[];
+    state?: "all" | string | string[];
+    country?: "all" | string | string[];
+    bloodType?: "all" | string | string[];
+  };
+  fields?: { health?: string[]; wealth?: string[] };
+  notes?: string;
+};
+
+export type AdminActionPoliticalInput = {
+  eventID: string;
+  eventType: "political";
+  howManyRecords: number;
+  isEvent?: boolean;
+  excludeAdminUsers?: true;
+  location?: { city?: string; area?: string; state?: string; country?: string };
+  notes?: string;
+  politicalSurvey: {
+    title: string;
+    description?: string;
+    constituency?: string;
+    state?: string;
+    city?: string;
+    area?: string;
+    postcode?: string;
+    country?: string;
+    minEligibleAge: number;
+    startsAt: string;
+    endsAt: string;
+    candidates: {
+      candidateID: string;
+      name: string;
+      partyName: string;
+      photoUrl?: string;
+      partyLogoUrl?: string;
+      manifesto?: string;
+    }[];
+  };
+};
+
 export const createAdminUser = (input: AdminUserCreateInput) =>
   request<{ success: boolean; user: AdminUserRecord }>("/users/admin/create", {
     method: "POST",
@@ -129,6 +186,18 @@ export const verifyAdminMfa = async (challengeID: string, otp: string) =>
     method: "POST",
     body: JSON.stringify({ challengeID, otp }),
   }));
+
+export const createAdminActionSurveyEvent = (input: AdminActionSurveyInput) =>
+  request<AdminActionEventResponse>("/admin-survey/admin-actions/events/non-political", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+export const createAdminActionPoliticalEvent = (input: AdminActionPoliticalInput) =>
+  request<AdminActionEventResponse>("/admin-survey/admin-actions/events/political", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 
 export const previewAdminUserDeletion = (personID: string) =>
   request<AdminDeletePreview>(`/users/admin/${encodeURIComponent(personID)}/delete-preview`, {

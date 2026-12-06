@@ -112,6 +112,17 @@ const allReferenceFields = [
 let driver;
 let session;
 const fail = (message) => { throw new Error(message); };
+const countAsNumber = (value) => {
+  const count = typeof value === 'number'
+    ? value
+    : value && typeof value.toNumber === 'function'
+      ? value.toNumber()
+      : NaN;
+  if (!Number.isSafeInteger(count) || count < 0) {
+    fail('Neo4j returned an invalid count.');
+  }
+  return count;
+};
 const getReferenceQuery = (ids, fields) => ({
   $or: fields.map((field) => ({ [field]: { $in: ids } }))
 });
@@ -296,11 +307,11 @@ try {
         groupMessages: plan.groupMessages,
         graphNodesWithMatchingIDs: directGraphRefs.records.map((record) => ({
           labels: record.get('labels'),
-          count: record.get('count').toNumber()
+          count: countAsNumber(record.get('count'))
         })),
         graphConnectionRecords: connectionRefs.records.map((record) => ({
           labels: record.get('labels'),
-          count: record.get('count').toNumber()
+          count: countAsNumber(record.get('count'))
         }))
       }));
     } else {
@@ -410,7 +421,7 @@ try {
         ? await Order.collection.countDocuments({ _id: { $in: plan.orderIDs } })
         : 0;
       const admins = await User.countDocuments({ role: 'system_admin' });
-      if (remainingMongo.length || remainingActorReferences.length || remainingGraph.records[0].get('count').toNumber() > 0 || remainingUsers > 0 || remainingOrders > 0) {
+      if (remainingMongo.length || remainingActorReferences.length || countAsNumber(remainingGraph.records[0].get('count')) > 0 || remainingUsers > 0 || remainingOrders > 0) {
         fail('Post-delete verification failed; some matching records remain.');
       }
       console.log(JSON.stringify({
@@ -421,7 +432,7 @@ try {
         graphPersonNodesBefore: graphUsers.length,
         remainingUsers,
         remainingOrders,
-        remainingGraphNodes: remainingGraph.records[0].get('count').toNumber(),
+        remainingGraphNodes: countAsNumber(remainingGraph.records[0].get('count')),
         remainingAdminProfiles: admins
       }));
     }

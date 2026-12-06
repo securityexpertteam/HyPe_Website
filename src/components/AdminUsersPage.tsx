@@ -412,6 +412,12 @@ export default function AdminUsersPage() {
           </div>
           <div className="flex items-center gap-3">
             {adminAccessVerified && (
+              <>
+                <a href="/admin/actions/survey" className="btn-outline px-4 py-3 text-xs">Admin survey</a>
+                <a href="/admin/actions/political-survey" className="btn-outline px-4 py-3 text-xs">Political survey</a>
+              </>
+            )}
+            {adminAccessVerified && (
               <button
                 type="button"
                 onClick={() => { setCreationOpen((open) => !open); setCreationError(""); }}
