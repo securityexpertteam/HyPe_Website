@@ -5,6 +5,11 @@ import {
   createAdminActionPoliticalEvent,
 } from "../config/auth";
 import {
+  getIndiaConstituencyOptions,
+  INDIA_CONSTITUENCY_STATES,
+  type ConstituencyType,
+} from "../config/indiaConstituencies";
+import {
   AdminSurveyActionField,
   AdminSurveyActionPage,
   AdminSurveyActionSection,
@@ -33,7 +38,9 @@ type PoliticalDraft = {
   targetState: string;
   targetCountry: string;
   constituency: string;
+  constituencyType: "" | ConstituencyType | "other";
   pollState: string;
+  customPollState: string;
   pollCity: string;
   pollArea: string;
   postcode: string;
@@ -72,7 +79,9 @@ const initialDraft: PoliticalDraft = {
   targetState: "",
   targetCountry: "",
   constituency: "",
+  constituencyType: "",
   pollState: "",
+  customPollState: "",
   pollCity: "",
   pollArea: "",
   postcode: "",
@@ -88,6 +97,14 @@ const makeEventID = () =>
 
 export default function AdminPoliticalSurveySetupPage() {
   const [draft, setDraft] = useState(initialDraft);
+  const selectedPollState = draft.pollState === "__other__" ? draft.customPollState : draft.pollState;
+  const constituencyOptions = getIndiaConstituencyOptions(
+    selectedPollState,
+    draft.constituencyType && draft.constituencyType !== "other" ? draft.constituencyType : undefined
+  );
+  const selectedConstituency = constituencyOptions.find(
+    (option) => option.name === draft.constituency && option.type === draft.constituencyType
+  );
   const update = <K extends keyof PoliticalDraft>(key: K, value: PoliticalDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
@@ -135,6 +152,9 @@ export default function AdminPoliticalSurveySetupPage() {
       return { error: "Poll end date and time must be after the start date and time." };
     }
     if (draft.candidates.length < 2) return { error: "At least two candidates or options are required." };
+    if (draft.constituencyType === "other" && !draft.constituency.trim()) {
+      return { error: "Enter the custom constituency name." };
+    }
 
     const candidateIDs = new Set<string>();
     for (const candidate of draft.candidates) {
@@ -164,7 +184,8 @@ export default function AdminPoliticalSurveySetupPage() {
           title: draft.title.trim(),
           description: cleanOptional(draft.description),
           constituency: cleanOptional(draft.constituency),
-          state: cleanOptional(draft.pollState),
+          constituencyType: draft.constituencyType || undefined,
+          state: cleanOptional(selectedPollState),
           city: cleanOptional(draft.pollCity),
           area: cleanOptional(draft.pollArea),
           postcode: cleanOptional(draft.postcode),
@@ -193,6 +214,7 @@ export default function AdminPoliticalSurveySetupPage() {
       .map(([key, value]) => `${key}: ${value}`);
     const pollLocation = [
       survey.constituency,
+      survey.constituencyType ? `(${survey.constituencyType})` : "",
       survey.city,
       survey.area,
       survey.state,
@@ -251,13 +273,108 @@ export default function AdminPoliticalSurveySetupPage() {
 
       <AdminSurveyActionSection title="Poll location details">
         <p className="text-xs leading-5 text-white/50">This metadata describes the poll's constituency or region; it is separate from the audience target above.</p>
-        <AdminSurveyActionField label="Constituency" value={draft.constituency} onChange={(value) => update("constituency", value)} />
         <div className="grid gap-4 sm:grid-cols-2">
           <AdminSurveyActionField label="City" value={draft.pollCity} onChange={(value) => update("pollCity", value)} />
           <AdminSurveyActionField label="Area" value={draft.pollArea} onChange={(value) => update("pollArea", value)} />
-          <AdminSurveyActionField label="State" value={draft.pollState} onChange={(value) => update("pollState", value)} />
+          <label className="block space-y-2 text-sm text-white/75">
+            <span>Poll state / union territory</span>
+            <select
+              value={draft.pollState}
+              onChange={(event) => {
+                const pollState = event.target.value;
+                setDraft((current) => ({
+                  ...current,
+                  pollState,
+                  customPollState: "",
+                  constituency: "",
+                  constituencyType: "",
+                }));
+              }}
+              className="w-full rounded-xl border border-white/10 bg-[#071126] px-4 py-3 text-white outline-none focus:border-primary"
+            >
+              <option value="">Select a state / union territory</option>
+              {INDIA_CONSTITUENCY_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+              <option value="__other__">Other / enter state manually</option>
+            </select>
+          </label>
+          {draft.pollState === "__other__" && (
+            <AdminSurveyActionField
+              label="State or region name"
+              value={draft.customPollState}
+              onChange={(value) => {
+                setDraft((current) => ({
+                  ...current,
+                  customPollState: value,
+                  constituency: "",
+                  constituencyType: "",
+                }));
+              }}
+            />
+          )}
           <AdminSurveyActionField label="Postcode" value={draft.postcode} onChange={(value) => update("postcode", value)} inputMode="numeric" />
           <AdminSurveyActionField label="Country" value={draft.pollCountry} onChange={(value) => update("pollCountry", value)} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-2 text-sm text-white/75">
+            <span>Constituency type</span>
+            <select
+              value={draft.constituencyType}
+              onChange={(event) => {
+                const constituencyType = event.target.value as PoliticalDraft["constituencyType"];
+                setDraft((current) => ({ ...current, constituencyType, constituency: "" }));
+              }}
+              className="w-full rounded-xl border border-white/10 bg-[#071126] px-4 py-3 text-white outline-none focus:border-primary"
+            >
+              <option value="">Lok Sabha or State Assembly</option>
+              <option value="lok_sabha">Lok Sabha</option>
+              <option value="assembly">State Assembly</option>
+              <option value="other">Other / enter manually</option>
+            </select>
+          </label>
+          {draft.constituencyType === "other" ? (
+            <AdminSurveyActionField
+              label="Constituency name"
+              value={draft.constituency}
+              onChange={(value) => update("constituency", value)}
+              placeholder="Enter constituency"
+            />
+          ) : (
+            <label className="block space-y-2 text-sm text-white/75">
+              <span>Constituency</span>
+              <select
+                value={selectedConstituency ? `${selectedConstituency.type}:${selectedConstituency.name}` : ""}
+                disabled={!selectedPollState}
+                onChange={(event) => {
+                  if (event.target.value === "__manual__") {
+                    setDraft((current) => ({ ...current, constituency: "", constituencyType: "other" }));
+                    return;
+                  }
+                  const selected = constituencyOptions.find(
+                    (option) => `${option.type}:${option.name}` === event.target.value
+                  );
+                  setDraft((current) => ({
+                    ...current,
+                    constituency: selected?.name || "",
+                    constituencyType: selected?.type || current.constituencyType,
+                  }));
+                }}
+                className="w-full rounded-xl border border-white/10 bg-[#071126] px-4 py-3 text-white outline-none focus:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="">
+                  {selectedPollState ? "Select constituency (optional)" : "Select a state first"}
+                </option>
+                {constituencyOptions.map((option) => (
+                  <option key={`${option.type}-${option.name}`} value={`${option.type}:${option.name}`}>
+                    {option.type === "lok_sabha" ? "Lok Sabha" : "Assembly"} · {option.name}
+                  </option>
+                ))}
+                <option value="__manual__">Not listed? Enter manually</option>
+              </select>
+              <span className="block text-xs leading-5 text-white/45">
+                Options are curated examples filtered by the selected state and constituency type; use manual entry for others.
+              </span>
+            </label>
+          )}
         </div>
       </AdminSurveyActionSection>
 
