@@ -314,10 +314,16 @@ const saveSession = (result: AuthResponse) => {
 };
 
 export const getStoredUser = (): AuthUser | null => {
+  if (!localStorage.getItem(AUTH_TOKEN_KEY)) {
+    localStorage.removeItem(AUTH_USER_KEY);
+    return null;
+  }
+
   try {
     const raw = localStorage.getItem(AUTH_USER_KEY);
     return raw ? JSON.parse(raw) as AuthUser : null;
   } catch {
+    signOut();
     return null;
   }
 };

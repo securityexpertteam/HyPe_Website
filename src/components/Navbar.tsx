@@ -7,7 +7,7 @@ import WaitlistModal from "./WaitlistModal";
 import AuthModal from "./AuthModal";
 import PremiumModal from "./PremiumModal";
 import PasswordResetModal from "./PasswordResetModal";
-import { AuthUser, getCurrentUserProfile, getStoredUser, signOut } from "../config/auth";
+import { ApiError, AuthUser, getCurrentUserProfile, getStoredUser, signOut } from "../config/auth";
 
 const isPremiumActive = (user: AuthUser | null) => {
   if (user?.subscriptionStatus !== "active") return false;
@@ -19,29 +19,41 @@ const isPremiumActive = (user: AuthUser | null) => {
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
+  const [authChecking, setAuthChecking] = useState(() => Boolean(getStoredUser()));
   const [authMode, setAuthMode] = useState<"signin" | "signup" | null>(null);
   const [premiumOpen, setPremiumOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  const userID = user?.personID;
+  const userID = user?.personID || user?.id;
   const isAdmin = user?.role === "system_admin";
   const premiumActive = isPremiumActive(user);
 
   useEffect(() => {
-    if (!userID || isAdmin) return;
+    if (!userID) {
+      setAuthChecking(false);
+      return;
+    }
     let active = true;
     let refreshInFlight = false;
     const refreshUser = async () => {
       if (refreshInFlight) return;
       refreshInFlight = true;
+      setAuthChecking(true);
       try {
         const latestUser = await getCurrentUserProfile();
         if (!active) return;
         localStorage.setItem("hype_auth_user", JSON.stringify(latestUser));
         setUser(latestUser);
       } catch (error) {
-        console.warn("[Navbar] Could not refresh subscription status:", error);
+        if (!active) return;
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+          signOut();
+          setUser(null);
+        } else {
+          console.warn("[Navbar] Could not refresh the signed-in user:", error);
+        }
       } finally {
         refreshInFlight = false;
+        if (active) setAuthChecking(false);
       }
     };
     const onVisibilityChange = () => {
@@ -55,7 +67,7 @@ export default function Navbar() {
       window.removeEventListener("focus", onVisibilityChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [userID, isAdmin]);
+  }, [userID]);
 
   const handleAuthSuccess = (signedInUser: AuthUser) => {
     setUser(signedInUser);
@@ -93,8 +105,7 @@ export default function Navbar() {
         </div>
 
           <div className="hidden items-center gap-3 lg:flex">
-            {user ? <>{isAdmin ? <a href="/admin/users" className="btn-primary flex items-center gap-2 px-5 py-3 text-xs"><ShieldCheck className="h-4 w-4" />Admin users</a> : premiumActive ? <span className="btn-outline px-5 py-3 text-xs text-emerald-200">Premium active</span> : <button type="button" onClick={() => setPremiumOpen(true)} className="btn-primary px-5 py-3 text-xs">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); }} className="btn-outline px-4 py-3 text-xs">Sign out</button></> : <><button type="button" onClick={() => setAuthMode("signin")} className="btn-outline px-4 py-3 text-xs">Sign in</button><button type="button" onClick={() => setAuthMode("signup")} className="btn-primary px-5 py-3 text-xs">Sign up</button></>}
-            {!user && <WaitlistModal className="btn-outline px-4 py-3 text-xs">Join Waitlist</WaitlistModal>}
+            {authChecking ? <span className="px-4 py-3 text-xs text-white/50">Checking session…</span> : user ? <>{isAdmin ? <a href="/admin/users" className="btn-primary flex items-center gap-2 px-5 py-3 text-xs"><ShieldCheck className="h-4 w-4" />Admin users</a> : premiumActive ? <span className="btn-outline px-5 py-3 text-xs text-emerald-200">Premium active</span> : <button type="button" onClick={() => setPremiumOpen(true)} className="btn-primary px-5 py-3 text-xs">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); }} className="btn-outline px-4 py-3 text-xs">Sign out</button></> : <><button type="button" onClick={() => setAuthMode("signin")} className="btn-outline px-4 py-3 text-xs">Sign in</button><button type="button" onClick={() => setAuthMode("signup")} className="btn-primary px-5 py-3 text-xs">Sign up</button><WaitlistModal className="btn-outline px-4 py-3 text-xs">Join Waitlist</WaitlistModal></>}
         </div>
 
         <button 
@@ -121,7 +132,7 @@ export default function Navbar() {
               <a href="#faq" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">FAQ</a>
               <a href="#security" onClick={() => setIsOpen(false)} className="hover:text-primary transition-colors py-2 w-full active:bg-white/5 rounded-lg">Security</a>
               <div className="grid w-full gap-3 pt-4">
-                {user ? <>{isAdmin ? <a href="/admin/users" onClick={() => setIsOpen(false)} className="btn-primary flex items-center justify-center gap-2 py-4 text-sm"><ShieldCheck className="h-4 w-4" />Admin users</a> : premiumActive ? <span className="btn-outline py-4 text-center text-sm text-emerald-200">Premium active</span> : <button type="button" onClick={() => { setPremiumOpen(true); setIsOpen(false); }} className="btn-primary py-4 text-sm">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign out</button></> : <><button type="button" onClick={() => { setAuthMode("signin"); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign in</button><button type="button" onClick={() => { setAuthMode("signup"); setIsOpen(false); }} className="btn-primary py-4 text-sm">Sign up</button><WaitlistModal className="btn-outline py-4 text-sm" onOpen={() => setIsOpen(false)}>Join Waitlist</WaitlistModal></>}
+                {authChecking ? <span className="py-4 text-sm text-white/50">Checking session…</span> : user ? <>{isAdmin ? <a href="/admin/users" onClick={() => setIsOpen(false)} className="btn-primary flex items-center justify-center gap-2 py-4 text-sm"><ShieldCheck className="h-4 w-4" />Admin users</a> : premiumActive ? <span className="btn-outline py-4 text-center text-sm text-emerald-200">Premium active</span> : <button type="button" onClick={() => { setPremiumOpen(true); setIsOpen(false); }} className="btn-primary py-4 text-sm">Become premium</button>}<button type="button" onClick={() => { signOut(); setUser(null); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign out</button></> : <><button type="button" onClick={() => { setAuthMode("signin"); setIsOpen(false); }} className="btn-outline py-4 text-sm">Sign in</button><button type="button" onClick={() => { setAuthMode("signup"); setIsOpen(false); }} className="btn-primary py-4 text-sm">Sign up</button><WaitlistModal className="btn-outline py-4 text-sm" onOpen={() => setIsOpen(false)}>Join Waitlist</WaitlistModal></>}
               </div>
             </div>
           </motion.div>

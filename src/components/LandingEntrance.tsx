@@ -166,11 +166,11 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
         className="relative z-10 flex h-full w-full flex-col items-center justify-between px-4 pt-5 pb-20 sm:pt-8"
       >
         <div className="flex flex-col items-center gap-2 md:gap-4">
-          <div className="flex flex-col items-center gap-1 md:gap-2">
+          <div className="flex translate-y-5 flex-col items-center gap-1 md:gap-2">
             <motion.h2 
               className="text-white text-3xl md:text-5xl lg:text-6xl font-black tracking-[0.1em] md:tracking-[0.2em] uppercase text-center flex flex-wrap justify-center items-center gap-x-[0.2em] md:gap-x-[0.3em]"
             >
-              {["YOU", "DREAM", "IT.."].map((word, wordIndex) => (
+              {["YOU", "DREAM", "IT"].map((word, wordIndex) => (
                 <span key={wordIndex} className="flex overflow-visible">
                   {word.split("").map((char, charIndex) => (
                     <motion.span
@@ -205,7 +205,7 @@ const LandingEntrance: React.FC<LandingEntranceProps> = ({ onEnter, onSkip }) =>
             <motion.h2 
               className="text-3xl md:text-5xl lg:text-6xl font-black tracking-[-0.02em] text-center px-4 flex flex-wrap justify-center items-center gap-x-[0.2em] md:gap-x-[0.3em]"
             >
-              {["WE", "HyPe", "IT.."].map((word, wordIndex) => (
+              {["WE", "HyPe", "IT"].map((word, wordIndex) => (
                 <span key={wordIndex} className="flex overflow-visible">
                   {word.split("").map((char, charIndex) => (
                     <motion.span
