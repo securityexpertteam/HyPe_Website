@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   AdminMfaChallenge,
   AdminDeletePreview,
+  AdminPoliticalEventResult,
   AdminPremiumPreview,
   AdminUserRecord,
   AdminWaitlistRecord,
@@ -11,6 +12,7 @@ import {
   deleteAdminUser,
   getAdminUsers,
   getAdminWaitlist,
+  getAdminPoliticalEventResults,
   grantAdminPremium,
   previewAdminPremiumGrant,
   previewAdminUserDeletion,
@@ -80,6 +82,13 @@ export default function AdminUsersPage() {
   const [waitlistSearch, setWaitlistSearch] = useState("");
   const [debouncedWaitlistSearch, setDebouncedWaitlistSearch] = useState("");
   const [waitlistPage, setWaitlistPage] = useState(0);
+  const [politicalResults, setPoliticalResults] = useState<AdminPoliticalEventResult[]>([]);
+  const [politicalResultsTotal, setPoliticalResultsTotal] = useState(0);
+  const [politicalResultsLoading, setPoliticalResultsLoading] = useState(false);
+  const [politicalResultsError, setPoliticalResultsError] = useState("");
+  const [politicalResultsSearch, setPoliticalResultsSearch] = useState("");
+  const [debouncedPoliticalResultsSearch, setDebouncedPoliticalResultsSearch] = useState("");
+  const [politicalResultsPage, setPoliticalResultsPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -201,6 +210,41 @@ export default function AdminUsersPage() {
     }
   }, [debouncedWaitlistSearch, waitlistPage]);
 
+  const loadPoliticalResults = useCallback(async () => {
+    setPoliticalResultsLoading(true);
+    setPoliticalResultsError("");
+    try {
+      const result = await getAdminPoliticalEventResults({
+        q: debouncedPoliticalResultsSearch,
+        limit: pageSize,
+        skip: politicalResultsPage * pageSize,
+      });
+      setPoliticalResults(result.events);
+      setPoliticalResultsTotal(result.total);
+    } catch (loadError) {
+      setPoliticalResults([]);
+      setPoliticalResultsTotal(0);
+      if (isAdminMfaError(loadError)) {
+        setAdminAccessVerified(false);
+        if (!mfaChallengeRef.current) {
+          setMfaLoading(true);
+          setMfaError("");
+          try {
+            storeMfaChallenge(await requestAdminMfaChallenge());
+          } catch (challengeError) {
+            setPoliticalResultsError(challengeError instanceof Error ? challengeError.message : "Unable to send an admin verification code.");
+          } finally {
+            setMfaLoading(false);
+          }
+        }
+      } else {
+        setPoliticalResultsError(loadError instanceof Error ? loadError.message : "Unable to load political event results.");
+      }
+    } finally {
+      setPoliticalResultsLoading(false);
+    }
+  }, [debouncedPoliticalResultsSearch, politicalResultsPage]);
+
   const sendAdminMfaCode = async () => {
     setMfaLoading(true);
     setMfaError("");
@@ -239,6 +283,10 @@ export default function AdminUsersPage() {
   }, [adminAccessVerified, loadWaitlist]);
 
   useEffect(() => {
+    if (adminAccessVerified) void loadPoliticalResults();
+  }, [adminAccessVerified, loadPoliticalResults]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setPage(0);
       setDebouncedSearch(search.trim());
@@ -254,8 +302,17 @@ export default function AdminUsersPage() {
     return () => window.clearTimeout(timer);
   }, [waitlistSearch]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setPoliticalResultsPage(0);
+      setDebouncedPoliticalResultsSearch(politicalResultsSearch.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [politicalResultsSearch]);
+
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const waitlistPageCount = Math.max(1, Math.ceil(waitlistTotal / pageSize));
+  const politicalResultsPageCount = Math.max(1, Math.ceil(politicalResultsTotal / pageSize));
   const pageUsers = users;
 
   const closeAdminAction = () => {
@@ -764,6 +821,82 @@ export default function AdminUsersPage() {
                 <button type="button" aria-label="Previous waitlist page" onClick={() => setWaitlistPage((value) => Math.max(0, value - 1))} disabled={waitlistPage === 0 || waitlistLoading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
                 <span className="min-w-20 text-center text-xs">Page {waitlistPage + 1} of {waitlistPageCount}</span>
                 <button type="button" aria-label="Next waitlist page" onClick={() => setWaitlistPage((value) => Math.min(waitlistPageCount - 1, value + 1))} disabled={waitlistPage >= waitlistPageCount - 1 || waitlistLoading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {adminAccessVerified && (
+          <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-[#061025]/90 shadow-2xl">
+            <div className="flex flex-col gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div>
+                <h2 className="font-display text-xl font-bold">Political event results</h2>
+                <p className="mt-1 text-sm text-white/50">Aggregated candidate totals only; individual votes and voter identities are not shown.</p>
+              </div>
+              <div className="flex w-full gap-3 sm:max-w-lg">
+                <label className="relative block min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+                  <input value={politicalResultsSearch} onChange={(event) => setPoliticalResultsSearch(event.target.value)} className={`${inputClass} pl-11`} placeholder="Search events" aria-label="Search political events" />
+                </label>
+                <button type="button" onClick={() => void loadPoliticalResults()} disabled={politicalResultsLoading} className="btn-outline flex shrink-0 items-center gap-2 px-4 py-3 text-xs disabled:opacity-50">
+                  <RefreshCw className={`h-4 w-4 ${politicalResultsLoading ? "animate-spin" : ""}`} />Refresh
+                </button>
+              </div>
+            </div>
+
+            {politicalResultsError && <div role="alert" className="m-5 flex items-start gap-3 rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />{politicalResultsError}</div>}
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1250px] border-collapse text-left text-sm">
+                <thead className="bg-white/[0.03] text-[11px] uppercase tracking-widest text-white/50">
+                  <tr>
+                    <th className="px-5 py-4 font-bold">Event</th>
+                    <th className="px-5 py-4 font-bold">Constituency</th>
+                    <th className="px-5 py-4 font-bold">Status</th>
+                    <th className="px-5 py-4 font-bold">Schedule</th>
+                    <th className="px-5 py-4 font-bold">Votes</th>
+                    <th className="px-5 py-4 font-bold">Turnout</th>
+                    <th className="px-5 py-4 font-bold">Candidate results</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {politicalResultsLoading && <tr><td colSpan={7} className="px-5 py-16 text-center text-white/50"><LoaderCircle className="mx-auto mb-3 h-6 w-6 animate-spin text-primary" />Loading political results…</td></tr>}
+                  {!politicalResultsLoading && !politicalResultsError && politicalResults.map((event) => (
+                    <tr key={event.eventID} className="align-top transition hover:bg-white/[0.025]">
+                      <td className="max-w-64 px-5 py-4">
+                        <p className="font-semibold text-white">{event.title}</p>
+                        <p className="mt-1 break-all font-mono text-[10px] text-white/40">{event.eventID}</p>
+                      </td>
+                      <td className="px-5 py-4 text-white/70">{[event.constituency, event.state].filter(Boolean).join(", ") || "—"}</td>
+                      <td className="px-5 py-4"><span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs capitalize text-white/75">{event.status || "—"}</span></td>
+                      <td className="whitespace-nowrap px-5 py-4 text-xs leading-5 text-white/60"><span className="block">Starts: {formatDate(event.startsAt)}</span><span className="block">Ends: {formatDate(event.endsAt)}</span></td>
+                      <td className="px-5 py-4 font-semibold text-white">{event.totalVotes.toLocaleString()}</td>
+                      <td className="whitespace-nowrap px-5 py-4 text-white/70"><span className="block">{event.turnoutPct.toFixed(2)}%</span><span className="mt-1 block text-xs text-white/40">{event.eligibleVotersInArea.toLocaleString()} eligible</span></td>
+                      <td className="min-w-72 px-5 py-4">
+                        {event.candidateResults.length ? (
+                          <div className="space-y-2">
+                            {event.candidateResults.map((candidate) => (
+                              <div key={candidate.candidateID} className="flex items-start justify-between gap-4">
+                                <span className="min-w-0"><span className="block font-medium text-white/85">{candidate.name}</span><span className="block text-xs text-white/45">{candidate.partyName}</span></span>
+                                <span className="shrink-0 text-right text-white/70">{candidate.votes.toLocaleString()} <span className="text-xs text-white/40">({candidate.percentage.toFixed(2)}%)</span></span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : <span className="text-white/40">No candidates</span>}
+                      </td>
+                    </tr>
+                  ))}
+                  {!politicalResultsLoading && !politicalResultsError && politicalResults.length === 0 && <tr><td colSpan={7} className="px-5 py-16 text-center text-white/45">No political events found.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 text-sm text-white/50">
+              <span>Showing {politicalResultsTotal ? politicalResultsPage * pageSize + 1 : 0}–{Math.min((politicalResultsPage + 1) * pageSize, politicalResultsTotal)} of {politicalResultsTotal.toLocaleString()}</span>
+              <div className="flex items-center gap-2">
+                <button type="button" aria-label="Previous political results page" onClick={() => setPoliticalResultsPage((value) => Math.max(0, value - 1))} disabled={politicalResultsPage === 0 || politicalResultsLoading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+                <span className="min-w-20 text-center text-xs">Page {politicalResultsPage + 1} of {politicalResultsPageCount}</span>
+                <button type="button" aria-label="Next political results page" onClick={() => setPoliticalResultsPage((value) => Math.min(politicalResultsPageCount - 1, value + 1))} disabled={politicalResultsPage >= politicalResultsPageCount - 1 || politicalResultsLoading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
               </div>
             </div>
           </section>

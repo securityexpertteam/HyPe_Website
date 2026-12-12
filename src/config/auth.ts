@@ -91,6 +91,36 @@ export type AdminWaitlistResponse = {
   skip: number;
 };
 
+export type AdminPoliticalCandidateResult = {
+  candidateID: string;
+  name: string;
+  partyName: string;
+  votes: number;
+  percentage: number;
+};
+
+export type AdminPoliticalEventResult = {
+  eventID: string;
+  title: string;
+  constituency: string;
+  state: string;
+  status: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string | null;
+  totalVotes: number;
+  eligibleVotersInArea: number;
+  turnoutPct: number;
+  candidateResults: AdminPoliticalCandidateResult[];
+};
+
+export type AdminPoliticalEventResultsResponse = {
+  events: AdminPoliticalEventResult[];
+  total: number;
+  limit: number;
+  skip: number;
+};
+
 export const getAdminWaitlist = async (query: { q: string; limit: number; skip: number }) => {
   const token = localStorage.getItem(AUTH_TOKEN_KEY);
   const params = new URLSearchParams({
@@ -205,6 +235,15 @@ export const getAdminUsers = (query: { q: string; limit: number; skip: number })
     skip: String(query.skip),
   });
   return request<AdminUserListResponse>(`/users/admin/list?${params.toString()}`);
+};
+
+export const getAdminPoliticalEventResults = (query: { q: string; limit: number; skip: number }) => {
+  const params = new URLSearchParams({
+    q: query.q,
+    limit: String(query.limit),
+    skip: String(query.skip),
+  });
+  return request<AdminPoliticalEventResultsResponse>(`/admin-survey/admin-actions/events/political/results?${params.toString()}`);
 };
 
 export type AdminMfaChallenge = {
