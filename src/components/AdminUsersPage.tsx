@@ -5,10 +5,12 @@ import {
   AdminDeletePreview,
   AdminPremiumPreview,
   AdminUserRecord,
+  AdminWaitlistRecord,
   ApiError,
   createAdminUser,
   deleteAdminUser,
   getAdminUsers,
+  getAdminWaitlist,
   grantAdminPremium,
   previewAdminPremiumGrant,
   previewAdminUserDeletion,
@@ -45,6 +47,12 @@ const isAdminMfaError = (error: unknown) =>
 const displayName = (user: AdminUserRecord) =>
   `${user.firstName || ""} ${user.lastName || ""}`.trim() || "—";
 
+const formatDate = (value: string | null) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+};
+
 const hasPremiumAccess = (user: AdminUserRecord) => {
   const status = String(user.subscriptionStatus || "").trim().toLowerCase();
   if (status === "expired" || status === "past_due" || status === "cancelled") return false;
@@ -65,6 +73,13 @@ export default function AdminUsersPage() {
   const admin = getStoredUser();
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [total, setTotal] = useState(0);
+  const [waitlistEntries, setWaitlistEntries] = useState<AdminWaitlistRecord[]>([]);
+  const [waitlistTotal, setWaitlistTotal] = useState(0);
+  const [waitlistLoading, setWaitlistLoading] = useState(false);
+  const [waitlistError, setWaitlistError] = useState("");
+  const [waitlistSearch, setWaitlistSearch] = useState("");
+  const [debouncedWaitlistSearch, setDebouncedWaitlistSearch] = useState("");
+  const [waitlistPage, setWaitlistPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -149,6 +164,43 @@ export default function AdminUsersPage() {
     }
   }, [debouncedSearch, page]);
 
+  const loadWaitlist = useCallback(async () => {
+    setWaitlistLoading(true);
+    setWaitlistError("");
+    try {
+      const result = await getAdminWaitlist({
+        q: debouncedWaitlistSearch,
+        limit: pageSize,
+        skip: waitlistPage * pageSize,
+      });
+      setWaitlistEntries(result.items);
+      setWaitlistTotal(result.total);
+    } catch (loadError) {
+      if (isAdminMfaError(loadError)) {
+        setWaitlistEntries([]);
+        setWaitlistTotal(0);
+        setAdminAccessVerified(false);
+        if (!mfaChallengeRef.current) {
+          setMfaLoading(true);
+          setMfaError("");
+          try {
+            storeMfaChallenge(await requestAdminMfaChallenge());
+          } catch (challengeError) {
+            setWaitlistError(challengeError instanceof Error ? challengeError.message : "Unable to send an admin verification code.");
+          } finally {
+            setMfaLoading(false);
+          }
+        }
+      } else {
+        setWaitlistEntries([]);
+        setWaitlistTotal(0);
+        setWaitlistError(loadError instanceof Error ? loadError.message : "Unable to load waitlist entries.");
+      }
+    } finally {
+      setWaitlistLoading(false);
+    }
+  }, [debouncedWaitlistSearch, waitlistPage]);
+
   const sendAdminMfaCode = async () => {
     setMfaLoading(true);
     setMfaError("");
@@ -183,6 +235,10 @@ export default function AdminUsersPage() {
   useEffect(() => { void loadUsers(); }, [loadUsers]);
 
   useEffect(() => {
+    if (adminAccessVerified) void loadWaitlist();
+  }, [adminAccessVerified, loadWaitlist]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setPage(0);
       setDebouncedSearch(search.trim());
@@ -190,7 +246,16 @@ export default function AdminUsersPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setWaitlistPage(0);
+      setDebouncedWaitlistSearch(waitlistSearch.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [waitlistSearch]);
+
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const waitlistPageCount = Math.max(1, Math.ceil(waitlistTotal / pageSize));
   const pageUsers = users;
 
   const closeAdminAction = () => {
@@ -639,6 +704,70 @@ export default function AdminUsersPage() {
             </div>
           </div>
         </section>
+
+        {adminAccessVerified && (
+          <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-[#061025]/90 shadow-2xl">
+            <div className="flex flex-col gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div>
+                <h2 className="font-display text-xl font-bold">Waitlist</h2>
+                <p className="mt-1 text-sm text-white/50">Waitlist submissions and the contact details they provided.</p>
+              </div>
+              <div className="flex w-full gap-3 sm:max-w-lg">
+                <label className="relative block min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+                  <input value={waitlistSearch} onChange={(event) => setWaitlistSearch(event.target.value)} className={`${inputClass} pl-11`} placeholder="Search waitlist" aria-label="Search waitlist" />
+                </label>
+                <button type="button" onClick={() => void loadWaitlist()} disabled={waitlistLoading} className="btn-outline flex shrink-0 items-center gap-2 px-4 py-3 text-xs disabled:opacity-50">
+                  <RefreshCw className={`h-4 w-4 ${waitlistLoading ? "animate-spin" : ""}`} />Refresh
+                </button>
+              </div>
+            </div>
+
+            {waitlistError && <div role="alert" className="m-5 flex items-start gap-3 rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-200"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />{waitlistError}</div>}
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
+                <thead className="bg-white/[0.03] text-[11px] uppercase tracking-widest text-white/50">
+                  <tr>
+                    <th className="px-5 py-4 font-bold">Waitlist ID</th>
+                    <th className="px-5 py-4 font-bold">Name</th>
+                    <th className="px-5 py-4 font-bold">Email</th>
+                    <th className="px-5 py-4 font-bold">Phone</th>
+                    <th className="px-5 py-4 font-bold">Gender</th>
+                    <th className="px-5 py-4 font-bold">Premium interest</th>
+                    <th className="px-5 py-4 font-bold">Consent</th>
+                    <th className="px-5 py-4 font-bold">Joined</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {waitlistLoading && <tr><td colSpan={8} className="px-5 py-16 text-center text-white/50"><LoaderCircle className="mx-auto mb-3 h-6 w-6 animate-spin text-primary" />Loading waitlist…</td></tr>}
+                  {!waitlistLoading && !waitlistError && waitlistEntries.map((entry) => (
+                    <tr key={entry.waitlistID} className="transition hover:bg-white/[0.025]">
+                      <td className="px-5 py-4 font-mono text-xs text-white/55">{entry.waitlistID}</td>
+                      <td className="px-5 py-4 font-semibold text-white">{entry.fullName || "—"}</td>
+                      <td className="px-5 py-4 text-white/70">{entry.email || "—"}</td>
+                      <td className="px-5 py-4 text-white/70">{[entry.countryCode, entry.phone].filter(Boolean).join(" ") || "—"}</td>
+                      <td className="px-5 py-4 text-white/70">{entry.gender || "—"}</td>
+                      <td className="px-5 py-4">{entry.wantsPremium ? <span className="text-emerald-300">Yes</span> : <span className="text-white/40">No</span>}</td>
+                      <td className="px-5 py-4">{entry.consent ? <span className="text-emerald-300">Yes</span> : <span className="text-white/40">No</span>}</td>
+                      <td className="px-5 py-4 text-white/60">{formatDate(entry.createdAt)}</td>
+                    </tr>
+                  ))}
+                  {!waitlistLoading && !waitlistError && waitlistEntries.length === 0 && <tr><td colSpan={8} className="px-5 py-16 text-center text-white/45">No waitlist entries found.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 text-sm text-white/50">
+              <span>Showing {waitlistTotal ? waitlistPage * pageSize + 1 : 0}–{Math.min((waitlistPage + 1) * pageSize, waitlistTotal)} of {waitlistTotal.toLocaleString()}</span>
+              <div className="flex items-center gap-2">
+                <button type="button" aria-label="Previous waitlist page" onClick={() => setWaitlistPage((value) => Math.max(0, value - 1))} disabled={waitlistPage === 0 || waitlistLoading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+                <span className="min-w-20 text-center text-xs">Page {waitlistPage + 1} of {waitlistPageCount}</span>
+                <button type="button" aria-label="Next waitlist page" onClick={() => setWaitlistPage((value) => Math.min(waitlistPageCount - 1, value + 1))} disabled={waitlistPage >= waitlistPageCount - 1 || waitlistLoading} className="rounded-lg border border-white/10 p-2 text-white/70 hover:bg-white/5 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+              </div>
+            </div>
+          </section>
+        )}
 
         {adminAction && actionTarget && (
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/85 px-4 py-6 backdrop-blur-xl" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeAdminAction()}>

@@ -15,6 +15,7 @@ type FormState = {
   email: string;
   countryCode: string;
   phone: string;
+  gender: string;
   premiumInterest: boolean;
   consent: boolean;
 };
@@ -24,6 +25,7 @@ const initialForm: FormState = {
   email: "",
   countryCode: "+1",
   phone: "",
+  gender: "",
   premiumInterest: false,
   consent: false,
 };
@@ -201,6 +203,16 @@ export default function WaitlistModal({ children, className = "", onOpen }: Wait
                           </span>
                         </span>
                         {form.phone && (phoneDigits.length < 6 || phoneDigits.length > 14) && <span className="mt-1 block text-xs text-red-300">Enter 6 to 14 digits.</span>}
+                      </label>
+                      <label className="block text-sm text-white/70">
+                        Gender (optional)
+                        <select value={form.gender} onChange={(event) => setForm({ ...form, gender: event.target.value })} className="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-primary">
+                          <option value="">Prefer not to specify</option>
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                          <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
                       </label>
                       <label className="flex items-start gap-3 pt-1 text-sm leading-relaxed text-white/70">
                         <input type="checkbox" checked={form.premiumInterest} onChange={(event) => setForm({ ...form, premiumInterest: event.target.checked })} className="mt-1 h-4 w-4 accent-primary" />

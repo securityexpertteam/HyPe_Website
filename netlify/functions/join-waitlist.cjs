@@ -36,12 +36,14 @@ exports.handler = async (event) => {
   const email = String(input.email || "").trim().toLowerCase();
   const countryCode = String(input.countryCode || "").trim();
   const phone = String(input.phone || "").replace(/\D/g, "");
+  const gender = String(input.gender || "").trim();
   const wantsPremium = input.premiumInterest === true;
   const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const countryCodeIsValid = /^\+\d{1,4}$/.test(countryCode);
   const phoneIsValid = /^\d{6,14}$/.test(phone);
+  const allowedGenders = ["Male", "Female", "Other", "Prefer not to say"];
 
-  if (fullName.length < 2 || !emailIsValid || !countryCodeIsValid || !phoneIsValid || input.consent !== true) {
+  if (fullName.length < 2 || !emailIsValid || !countryCodeIsValid || !phoneIsValid || (gender && !allowedGenders.includes(gender)) || input.consent !== true) {
     return response(400, "Enter a valid name, email, phone number, and consent.");
   }
 
@@ -55,6 +57,7 @@ exports.handler = async (event) => {
       email,
       countryCode,
       phone,
+      ...(gender ? { gender } : {}),
       wantsPremium,
       consent: true,
       consentedAt: new Date(),

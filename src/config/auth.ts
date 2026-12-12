@@ -70,6 +70,44 @@ export type AdminUserListResponse = {
   skip: number;
 };
 
+export type AdminWaitlistRecord = {
+  waitlistID: string;
+  fullName: string;
+  email: string;
+  countryCode: string;
+  phone: string;
+  gender: string;
+  wantsPremium: boolean;
+  consent: boolean;
+  consentedAt: string | null;
+  source: string;
+  createdAt: string | null;
+};
+
+export type AdminWaitlistResponse = {
+  items: AdminWaitlistRecord[];
+  total: number;
+  limit: number;
+  skip: number;
+};
+
+export const getAdminWaitlist = async (query: { q: string; limit: number; skip: number }) => {
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  const params = new URLSearchParams({
+    q: query.q,
+    limit: String(query.limit),
+    skip: String(query.skip),
+  });
+  const response = await fetch(`/.netlify/functions/admin-waitlist?${params.toString()}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const payload = await response.json().catch(() => ({})) as { message?: string };
+  if (!response.ok) {
+    throw new ApiError(payload?.message || `Request failed (${response.status})`, response.status);
+  }
+  return payload as AdminWaitlistResponse;
+};
+
 export type AdminUserCreateInput = {
   firstName: string;
   lastName: string;
